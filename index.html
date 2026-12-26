@@ -36,7 +36,6 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 .linha .leve{padding:6px 8px}.fases.tres{grid-template-columns:repeat(3,minmax(0,1fr))}.fases .moeda{width:15px;height:15px;border-width:3px;vertical-align:-2px;margin-right:4px}.fases.tres button{min-height:62px}#btCompra:disabled{opacity:.6}
 #inicio[data-aba=loja] h1 small{display:none}
 #qFala{display:grid;gap:10px}#btMic{display:flex;align-items:center;justify-content:center;gap:10px;min-height:64px;font-size:22px}#btMic.on{background:var(--borracha);color:#fff}#btMic:disabled{opacity:.5}#qOuvi{font-size:19px;border-radius:14px}#qOuvi:empty,#qDica:empty{display:none}#qOuvi.certa{background:#d3f7e0;padding:8px}#qOuvi.errada{background:#ffe1e6;padding:8px}#qNota{font-size:14px;opacity:.8}
-#atalho b{font-weight:400}#btPaga:disabled{opacity:.55;box-shadow:none}
 .infinito{display:flex;align-items:center;gap:8px;text-align:center}.infinito p{flex:1;line-height:1.2}.infinito span{display:block;font-size:14px}.infinito button{width:48px;height:48px;border-radius:14px;background:var(--lapis);display:grid;place-items:center}.infinito button:disabled{opacity:.3}
 .chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.chips.duas{grid-template-columns:repeat(2,minmax(0,1fr))}
 .chips button{min-height:44px;border-radius:12px;background:#e6eefb;padding:4px 2px;font-size:16px}.chips button[aria-pressed=true]{background:var(--tinta);color:#fff}
@@ -109,7 +108,6 @@ svg{display:block;width:24px;height:24px;fill:currentColor}
   </div>
 </div>
 <div id="pausa" class="tela meio" hidden><div class="caixa"><h2>Hora do recreio</h2><p>O jogo está pausado.</p><button id="btVoltar" class="grande">Continuar</button><button id="btMusica2" class="leve"></button><button id="btRecomecar" class="leve">Recomeçar a fase</button><button id="btSair" class="leve">Escolher outra fase</button></div></div>
-<div id="atalho" class="tela meio" hidden><div class="caixa"><h2 id="aTitulo"></h2><p id="aTexto"></p><div class="boletim num"><div><span>Preço</span><span><i class="moeda"></i><b id="aPreco"></b></span></div><div><span>Você tem</span><span><i class="moeda"></i><b id="aMoedas">0</b></span></div></div><button id="btPaga" class="grande"></button><button id="btAPe" class="leve">Continuar a pé</button></div></div>
 <div id="pergunta" class="tela meio" hidden><div class="caixa"><p class="materia num" id="qMateria"></p><h2 id="qTexto"></h2><div id="qModos" class="chips duas"><button id="btEscolher">Escolher</button><button id="btFalar">Falar</button></div><div id="qOpcoes" class="opcoes"></div>
 <div id="qFala" hidden><p id="qDica"></p><button id="btMic" class="leve destaque"><svg viewBox="0 0 24 24"><path d="M12 15a4 4 0 004-4V6a4 4 0 00-8 0v5a4 4 0 004 4z"/><path d="M5 11a7 7 0 0014 0M12 18v4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span id="micTxt"></span></button><p id="qOuvi" role="status"></p><button id="btResponde" class="grande" hidden>Responder</button><p id="qNota">O navegador usa a internet para transformar sua voz em texto.</p></div><p id="qResposta" role="status"></p><button id="btSegue" class="grande" hidden>Ver meu boletim</button></div></div>
 <div id="fim" class="tela meio" hidden><div class="caixa"><h2 id="fTitulo"></h2><p id="fTexto"></p><div id="fBoletim" class="boletim"></div><button id="btProxima" class="grande"></button><div class="linha"><button id="btDeNovo" class="leve">Jogar de novo</button><button id="btSair2" class="leve">Início</button></div></div></div>
@@ -4494,8 +4492,7 @@ void main() {
 const NOME = 'Parkour na Escola';
 const SUBTITULO = 'Rumo ao Ensino Médio';
 const PREMIO_MOEDAS = 30, PREMIO_XP = 25, XP_POR_NIVEL = 100; // prêmio de quem acerta a pergunta
-// Atalhos: quanto mais da fase ele pula, mais caro. [pula até esta parte da fase, nome, preço em moedas]
-const ATALHOS = [[.2, 'pequeno', 150], [.38, 'médio', 300], [1, 'grande', 500]];
+const NOTA_TOMBO = .5, NOTA_ERRO = 1; // a nota começa em 10: quanto baixa a cada tombo e na resposta errada
 const VELOCIDADE = 6.6, PULO = 10.6, GRAVIDADE = 26, SUPERPULO = 16.5;
 const CORES = {
   pele: ['#f6cfae', '#e0a87e', '#b87850', '#7d4a2e'],
@@ -4614,7 +4611,7 @@ function inventa(a, i) {
 /* Continua o caminho até dar a volta no mapa e chegar atrás do começo.
    k = dificuldade, s = lado da curva (-1 direita, 1 esquerda), lado1 = em qual dos 4 lados do mapa está, nomes = pedaços que podem sair */
 function daVolta(a, k, s, lado1, nomes) {
-  const d = 1 - Math.exp(-(k + 2) / 14), ate = (m, n) => m + (n - m) * d, gap = () => ate(1.8, 2.4) + sorte() * .15, lado = m => (Math.abs(a.desvio()) > 2.5 ? -Math.sign(a.desvio()) : sorte() < .5 ? -1 : 1) * m * (.6 + sorte() * .4);
+  ladoV = s; const d = 1 - Math.exp(-(k + 2) / 14), ate = (m, n) => m + (n - m) * d, gap = () => ate(1.8, 2.4) + sorte() * .15, lado = m => (Math.abs(a.desvio()) > 2.5 ? -Math.sign(a.desvio()) : sorte() < .5 ? -1 : 1) * m * (.6 + sorte() * .4);
   const sobe = () => a.alt() > 9 ? -.5 : a.alt() < -3 ? .7 : (sorte() - .3) * .9, tam = (m, n) => ate(m, n);
   const partes = {
     livros() { for (let q = 0; q < 4; q++) a('livro', { gap: gap(), len: tam(3.5, 2.7), w: tam(3.5, 2.7), side: lado(1.2), dy: sobe(), star: q % 2 }); },
@@ -4906,44 +4903,37 @@ function bandeira(o) {
   poe(g, geo('mastro', () => new T.CylinderGeometry(.09, .09, 3, 10)), mat('#fff'), 0, 1.5); poe(g, geo('bolinha', () => new T.SphereGeometry(.17, 12, 10)), mat('#ffc928'), 0, 3.05);
   o.pano = caixa(g, 1.25, .8, .08, new T.MeshLambertMaterial({ color: '#aab2c4' }), -.68, 2.5, 0, .03);
 }
-/* Atalho: um avião de papel que leva até outro ponto de salvar, pago com as moedas do jogo. */
-let atalhos = [], aviao;
+let atalhos = [], aviao, ladoV = -1;
 function fazAviao() {
   const g = new T.Group(), b = new T.BufferGeometry(), v = [0, 0, -1.3, -.95, .12, .8, -.12, 0, .8, 0, 0, -1.3, .12, 0, .8, .95, .12, .8, 0, 0, -1.3, -.12, 0, .8, 0, -.4, .8, 0, 0, -1.3, 0, -.4, .8, .12, 0, .8];
   b.setAttribute('position', new T.Float32BufferAttribute(v, 3)); b.computeVertexNormals(); const m = poe(g, b, mat('#ffffff', { side: T.DoubleSide, emissive: '#5b7fae', emissiveIntensity: .35 })); m.receiveShadow = false; return g;
 }
-function poeAtalhos() {
-  atalhos = []; const cps = trilha.filter(o => o.cp && !o.varre && !o.mv), n = trilha.length, perto = (f, l) => l.reduce((a, b) => Math.abs(b.i - f * n) < Math.abs(a.i - f * n) ? b : a);
-  for (const [de, ate] of [[.17, .64], [.36, .65], [.72, .88]]) {
-    if (cps.length < 2) break; const o = perto(de, cps), alvo = perto(ate, cps); const parte_ = (alvo.i - o.i) / (n - 1), [, nome, preco] = ATALHOS.find(a => parte_ <= a[0]); if (alvo.i - o.i < 3 || atalhos.some(a => a.o === o)) continue;
-    const g = new T.Group(); g.position.set(-o.hx + 1.15, 0, o.hz - 1.15); o.g.add(g); const az = mat('#2f7bff');
-    poe(g, geo('atB', () => new T.CylinderGeometry(.92, .92, .07, 28)), mat('#ffffff'), 0, .03, 0, false); poe(g, geo('atA', () => new T.TorusGeometry(.82, .09, 8, 28)), az, 0, .07, 0, false).rotation.x = PI / 2;
-    const v = fazAviao(); v.scale.setScalar(.62); v.position.y = 1.15; g.add(v);
-    poe(g, geo('atP', () => new T.CylinderGeometry(.07, .07, 2.7, 8)), az, -.85, 1.35, -.55); const p = poe(g, caixaG(1.9, .95, .12, 0), [az, az, az, az, texMatSe('placaA' + preco, () => texMat(256, 128, (c, w, h) => { c.fillStyle = '#2f7bff'; c.fillRect(0, 0, w, h); c.strokeStyle = '#fff'; c.lineWidth = 8; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = '#fff'; fonte(c, 50); c.fillText('ATALHO', w / 2, 44, w - 30); c.fillStyle = '#ffc928'; c.beginPath(); c.arc(78, 92, 18, 0, 7); c.fill(); fonte(c, 42); c.fillText(preco, 146, 94); })), az], -.5, 2.95, -.55); p.castShadow = false;
-    atalhos.push({ o, alvo, nome, preco, parte: parte_, g, v, pago: false, dentro: false });
+function poeAtalhos(i) {
+  atalhos = []; const cps = trilha.filter(o => o.cp && !o.varre && !o.mv), n = trilha.length, perto = (f, l) => l.reduce((a, b) => Math.abs(b.i - f * n) < Math.abs(a.i - f * n) ? b : a), q = (i % 3) * .05;
+  const o1 = perto(.15 + q, cps), a1 = perto(.42 + q, cps), o2 = perto(.5 + q, cps.filter(o => o.i > o1.i)), a2 = perto(.84, cps);
+  if (a1.i > o1.i) { poe(o1.g, geo('bolaB', () => new T.SphereGeometry(.21, 14, 12)), mat('#8b5cf6'), o1.hx - .7, 3.05, o1.hz - .9); atalhos.push({ o: o1, alvo: a1, n: 0 }); }
+  if (a2.i > o2.i) {
+    const s = ladoV, k = o2.hx + 1.5, c = Math.cos(o2.yaw), m = Math.sin(o2.yaw), L = { tipo: 'livro', yaw: o2.yaw, len: 3.6, w: 3.4, x: o2.bx + c * s * k, y: o2.by - 3.1, z: o2.bz - m * s * k, i: o2.i, i0: o2.i };
+    const g = L.g = new T.Group(); g.position.set(L.x, L.y, L.z); g.rotation.y = L.yaw; (TROCAS[fase(i).tema]?.livro || pecas.livro)(g, L); cena.add(g); junta(g);
+    Object.assign(L, { hx: L.w / 2, hz: L.len / 2, alt: .9, bx: L.x, by: L.y, bz: L.z, ativo: true }); solidos.push(L); atalhos.push({ o: o2, alvo: a2, base: L });
   }
   aviao = fazAviao(); aviao.visible = false; cena.add(aviao);
 }
-function pisaAtalho(s) { // chama a janela quando a pessoa entra no círculo
+function pisaAtalho(s, pulou) {
   for (const a of atalhos) {
-    const [x, z] = s === a.o ? local(s, P.x, P.z) : [99, 99], dentro = Math.hypot(x - a.g.position.x, z - a.g.position.z) < .85;
-    if (dentro && !a.dentro && estado === 'jogo') { a.dentro = true; if (a.pago) voa(a); else ofereceAtalho(a); return; }
-    if (!dentro && (s !== a.o || Math.hypot(x - a.g.position.x, z - a.g.position.z) > 1.2)) a.dentro = false;
+    if (a.base) { if (s === a.base) return voa(a); continue; }
+    const [x, z] = s === a.o ? local(s, P.x, P.z) : [99, 99], d = Math.hypot(x - a.o.hx + .7, z - a.o.hz + .9);
+    if (d > 1.7) a.n = 0; else if (pulou && d < 1.3) a.n++; else if (!pulou && a.n >= 3) { a.n = 0; return voa(a); }
   }
 }
-function ofereceAtalho(a) {
-  estado = 'atalho'; mostra(); const falta = a.preco - moedas, b = $('btPaga'); $('atalho').hidden = false; $('aMoedas').textContent = moedas; $('aTitulo').textContent = 'Atalho ' + a.nome; $('aPreco').textContent = a.preco; $('aTexto').textContent = `Você voa de avião de papel e pula ${Math.round(a.parte * 100)}% da fase. As estrelas desse pedaço ficam para trás.`;
-  b.disabled = falta > 0; b.textContent = falta > 0 ? `Faltam ${falta} moedas` : `Pagar ${a.preco} moedas`;
-  b.onclick = () => { if (estado !== 'atalho' || moedas < a.preco) return; moedas -= a.preco; guarda.poe('cofre', { moedas, xp }); pintaCofre(); a.pago = true; segue(); voa(a); }; $('btAPe').onclick = segue;
-}
 function voa(a) {
-  const b = a.alvo, dx = b.bx - P.x, dz = b.bz - P.z, D = Math.hypot(dx, dz); som.mola(); P.voo = { a, x: P.x, y: P.y, z: P.z, t: 0, dur: Math.max(2, D / 22), rumo: Math.atan2(-dx, -dz) }; P.chao = null; P.tonto = 0; aviao.visible = true; a.v.visible = false;
+  const b = a.alvo, dx = b.bx - P.x, dz = b.bz - P.z, D = Math.hypot(dx, dz); som.mola(); P.voo = { a, x: P.x, y: P.y, z: P.z, t: 0, dur: Math.max(2, D / 22), rumo: Math.atan2(-dx, -dz) }; P.chao = null; P.tonto = 0; aviao.visible = true; aviso('Você achou um segredo!', 2200);
 }
 function passoVoo(dt) {
   const v = P.voo, b = v.a.alvo; v.t += dt; const u = Math.min(1, v.t / v.dur), q = u * u * (3 - 2 * u); P.x = v.x + (b.bx - v.x) * q; P.z = v.z + (b.bz - v.z) * q; P.y = v.y + (b.by + .02 - v.y) * q + Math.sin(q * PI) * 9 + Math.min(1, u * 9, (1 - u) * 9) * .5;
   P.vx = P.vz = P.vy = 0; P.yaw += giro(v.rumo - P.yaw) * Math.min(1, dt * 8); camYaw += giro(v.rumo - camYaw) * Math.min(1, dt * 3); aviao.position.set(P.x, P.y - .05, P.z); aviao.rotation.set(Math.cos(q * PI) * .3, P.yaw, 0, 'YXZ');
   if (Math.random() < .5) solta(1, P.x, P.y, P.z, ['#fff', '#bfe0f5'], .6, .7, .14);
-  if (u >= 1) { P.voo = null; aviao.visible = false; v.a.v.visible = true; P.yaw = b.sai ?? b.yaw; P.y = b.by + .02; longeI = Math.max(longeI, b.i); P.livre = 1; }
+  if (u >= 1) { P.voo = null; aviao.visible = false; P.yaw = b.sai ?? b.yaw; P.y = b.by + .02; longeI = Math.max(longeI, b.i); P.livre = 1; }
 }
 function portal(o) {
   const g = new T.Group(); g.position.z = -o.hz + 1.6; o.g.add(g);
@@ -5311,7 +5301,7 @@ function descarta() { // libera a memória do celular antes de montar outra fase
 }
 function carrega(i) {
   atual = i; semente = 11 + i * 97; if (i > 2) for (let q = 0; q < 5; q++) sorte(); descarta(); cena = new T.Scene(); solidos = []; perigos = []; estrelas = []; trilha = []; livrosBase = []; nEstrelas = 0; relogio = 0; tempo = 0; pegas = 0; tombos = 0; longeI = 0;
-  P.voo = null; fase(i).monta(criador()); poeAtalhos(); temas[fase(i).tema]();
+  P.voo = null; fase(i).monta(criador()); poeAtalhos(i); temas[fase(i).tema]();
   if (livrosBase.length) {
     const n = livrosBase.length, a = new T.InstancedMesh(caixaG(1, 1, 1, 0), new T.MeshLambertMaterial(), n * 2), b = new T.InstancedMesh(caixaG(1, 1, 1, 0), mat('#fff0d0'), n);
     livrosBase.forEach((l, k) => { aux.rotation.set(0, l[3], 0); for (const s of [0, 1]) { aux.position.set(l[0], l[1] + (s ? .42 : -.42), l[2]); aux.scale.set(l[4], .13, l[5]); aux.updateMatrix(); a.setMatrixAt(k * 2 + s, aux.matrix); a.setColorAt(k * 2 + s, corA.set(l[6])); } aux.position.set(l[0], l[1], l[2]); aux.scale.set(l[4] * .95, .74, l[5] * .95); aux.updateMatrix(); b.setMatrixAt(k, aux.matrix); });
@@ -5351,8 +5341,8 @@ function fisica(dt) {
   P.tonto = Math.max(0, P.tonto - dt); P.livre = Math.max(0, P.livre - dt); if (P.tonto) wx = wz = 0;
   const ac_ = (P.chao ? 62 : 34) * dt * (P.tonto ? .15 : 1), ax = wx * VELOCIDADE - P.vx, az = wz * VELOCIDADE - P.vz, m = Math.hypot(ax, az); if (m > 0) { const k = Math.min(1, ac_ / m); P.vx += ax * k; P.vz += az * k; }
   if (Math.hypot(wx, wz) > .1) P.yaw += giro(Math.atan2(-wx, -wz) - P.yaw) * Math.min(1, dt * 14);
-  P.coiote = P.chao ? .13 : P.coiote - dt; entrada.pulo -= dt;
-  if (entrada.pulo > 0 && P.coiote > 0 && !P.tonto) { P.vy = PULO; P.coiote = 0; P.chao = null; entrada.pulo = 0; som.pulo(); solta(5, P.x, P.y, P.z, ['#fff'], 1.5, .3, .12); }
+  const antesP = P.chao; P.coiote = P.chao ? .13 : P.coiote - dt; entrada.pulo -= dt;
+  if (entrada.pulo > 0 && P.coiote > 0 && !P.tonto) { if (antesP) pisaAtalho(antesP, true); P.vy = PULO; P.coiote = 0; P.chao = null; entrada.pulo = 0; som.pulo(); solta(5, P.x, P.y, P.z, ['#fff'], 1.5, .3, .12); }
   P.vy = Math.max(-24, P.vy - GRAVIDADE * dt); const pe0 = P.y, eraNoAr = !P.chao, quedaV = P.vy;
   P.x += P.vx * dt; P.z += P.vz * dt; P.y += P.vy * dt; const antes = P.chao; P.chao = null;
   for (const o of solidos) {
@@ -5372,7 +5362,7 @@ function fisica(dt) {
     if (s.tipo === 'folha' && !s.cai) s.cai = .001;
     if (s.cp && salvo.i < s.i) { salvo = s; s.pano.material.color.set('#25c274'); som.salva(); aviso('Ponto salvo!'); solta(16, P.x, P.y + 1, P.z, ['#25c274', '#ffc928', '#fff'], 4, .8); }
     if (s.fim && Math.hypot(P.x - chegada.x, P.z - chegada.z) < 1.9) return termina();
-    pisaAtalho(s); if (estado === 'atalho' || P.voo) return;
+    pisaAtalho(s); if (P.voo) return;
   }
   if (!P.livre) for (const h of perigos) {
     if (h.ativo === false) continue; let bate;
@@ -5462,16 +5452,16 @@ function perguntar() {
   modo(soOp ? 'escolher' : modoP); $('pergunta').hidden = false;
 }
 function boletim(materia, ok) {
-  $('pergunta').hidden = true; const n = limita(7 + 3 * pegas / nEstrelas - tombos * .1, 5, 10), rec = guarda.le('rec2', {}), r = rec[atual], melhor = !r || tempo < r.t; rec[atual] = { t: melhor ? tempo : r.t, e: Math.max(pegas, r?.e || 0) }; guarda.poe('rec2', rec);
+  $('pergunta').hidden = true; const n = limita(10 - tombos * NOTA_TOMBO - (ok ? 0 : NOTA_ERRO), 0, 10), menos = v => `−${String(v).replace('.', ',')} na nota`, rec = guarda.le('rec2', {}), r = rec[atual], melhor = !r || tempo < r.t; rec[atual] = { t: melhor ? tempo : r.t, e: Math.max(pegas, r?.e || 0) }; guarda.poe('rec2', rec);
   const ult = atual === 2; $('fTitulo').textContent = ult ? 'Você chegou ao Ensino Médio!' : 'Passou de fase!'; $('fTexto').textContent = melhor && r ? 'Novo recorde de tempo!' : ult ? 'Agora começam as fases infinitas.' : 'Veja o seu boletim:';
-  $('fBoletim').innerHTML = `<div><span>Estrelas</span><b>${pegas} de ${nEstrelas}</b></div><div><span>Tempo</span><b>${relogioTxt(tempo)}</b></div><div><span>Tombos</span><b>${tombos}</b></div><div><span>${materia}</span><b>${ok ? `+${PREMIO_MOEDAS} moedas, +${PREMIO_XP} XP` : 'Não foi dessa vez'}</b></div><div class="nota num"><span>Nota</span><span>${n.toFixed(1).replace('.', ',')}</span></div>`;
+  $('fBoletim').innerHTML = `<div><span>Estrelas</span><b>${pegas} de ${nEstrelas}</b></div><div><span>Tempo</span><b>${relogioTxt(tempo)}</b></div><div><span>Tombos</span><b>${tombos ? `${tombos} (${menos(tombos * NOTA_TOMBO)})` : 0}</b></div><div><span>${materia}</span><b>${ok ? `+${PREMIO_MOEDAS} moedas, +${PREMIO_XP} XP` : `Errou (${menos(NOTA_ERRO)})`}</b></div><div class="nota num"><span>Nota</span><span>${n.toFixed(1).replace('.', ',')}</span></div>`;
   if (ehMeu() && meu.nome) $('fTexto').textContent += ` Boa, ${meu.nome}!`; $('btProxima').textContent = 'Próxima fase'; $('fim').hidden = false; pintaFases();
 }
 const relogioTxt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 let tUlt = '';
 function hud() { $('nEstrelas').textContent = `${pegas}/${nEstrelas}`; }
 function aviso(t, ms = 1700) { $('aviso').textContent = t; $('aviso').classList.add('on'); clearTimeout(avisoT); avisoT = setTimeout(() => $('aviso').classList.remove('on'), ms); }
-function mostra() { const j = estado === 'jogo'; $('inicio').hidden = estado !== 'inicio'; $('hud').hidden = !j; $('pular').hidden = !j; $('pausa').hidden = estado !== 'pausa'; $('fim').hidden = $('pergunta').hidden = $('atalho').hidden = true; if (!j) solta_(); }
+function mostra() { const j = estado === 'jogo'; $('inicio').hidden = estado !== 'inicio'; $('hud').hidden = !j; $('pular').hidden = !j; $('pausa').hidden = estado !== 'pausa'; $('fim').hidden = $('pergunta').hidden = true; if (!j) solta_(); }
 function comeca(i) { ligaSom(); if (i !== atual || estado !== 'inicio') carrega(i); else { relogio = tempo = 0; volta(); } guarda.poe('fase', i); estado = 'jogo'; mostra(); if (i || guarda.le('rec2', {})[0] || guarda.le('rec', {})[0]) aviso(`Fase ${i + 1}: ${fase(i).nome}`, 2000); else aviso(matchMedia('(pointer: coarse)').matches ? 'Arraste o dedo na esquerda para correr e toque em PULAR' : 'Setas para correr, espaço para pular', 3200); }
 function inicio() { estado = 'inicio'; mostra(); $('aviso').classList.remove('on'); carrega(atual); pintaFases(); }
 
@@ -5492,7 +5482,7 @@ const larga = e => { if (e.pointerId === dedoP) { dedoP = null; entrada.x = entr
 tela.addEventListener('pointerup', larga); tela.addEventListener('pointercancel', larga);
 const bp = $('pular'); bp.addEventListener('pointerdown', e => { e.preventDefault(); ligaSom(); entrada.pulo = .15; bp.classList.add('on'); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) bp.addEventListener(n, () => bp.classList.remove('on'));
 const eixo = () => { const t = (...k) => k.some(q => teclas[q]) ? 1 : 0; let x = t('ArrowRight', 'KeyD') - t('ArrowLeft', 'KeyA'), y = t('ArrowUp', 'KeyW') - t('ArrowDown', 'KeyS'); const m = Math.hypot(x, y) || 1; entrada.x = x / m; entrada.y = y / m; };
-addEventListener('keydown', e => { if (e.code === 'Escape' && estado === 'jogo') return pausa(); if (e.code === 'Escape' && (estado === 'pausa' || estado === 'atalho')) return segue(); if (estado !== 'jogo') return; if (e.code === 'Space') { if (!e.repeat) entrada.pulo = .15; e.preventDefault(); } if (/^Arrow|^Key[WASD]$/.test(e.code)) { teclas[e.code] = 1; e.preventDefault(); eixo(); } });
+addEventListener('keydown', e => { if (e.code === 'Escape' && estado === 'jogo') return pausa(); if (e.code === 'Escape' && estado === 'pausa') return segue(); if (estado !== 'jogo') return; if (e.code === 'Space') { if (!e.repeat) entrada.pulo = .15; e.preventDefault(); } if (/^Arrow|^Key[WASD]$/.test(e.code)) { teclas[e.code] = 1; e.preventDefault(); eixo(); } });
 addEventListener('keyup', e => { if (teclas[e.code]) { delete teclas[e.code]; eixo(); } });
 addEventListener('contextmenu', e => e.preventDefault());
 function pausa() { if (estado === 'jogo') { estado = 'pausa'; mostra(); } } function segue() { estado = 'jogo'; mostra(); }
@@ -5605,7 +5595,6 @@ function desenha(dt) {
   let sy = -1e9; for (const o of solidos) if (o.ativo && o.y <= P.y + .3 && o.y > sy) { const [lx, lz] = local(o, P.x, P.z); if (Math.abs(lx) < o.hx + .15 && Math.abs(lz) < o.hz + .15) sy = o.y; }
   sombraP.visible = sy > -1e8; sombraP.position.set(P.x, sy + .035, P.z);
   for (const e of estrelas) if (!e.pega) { e.m.position.set(e.s.x, e.s.y + e.h + Math.sin(t * 2.4 + e.s.i) * .1, e.s.z); e.m.rotation.y = t * 2 + e.s.i; }
-  for (const a of atalhos) { a.v.position.y = 1.15 + Math.sin(t * 2.2) * .12; a.v.rotation.y = t * .8; a.v.visible = Math.hypot(a.v.getWorldPosition(olho).x - P.x, olho.z - P.z) > 1.3; }
   for (const o of solidos) if (o.pano) o.pano.rotation.y = Math.sin(t * 3) * .12;
   if (chegada?.s.luzP) chegada.s.luzP.material.opacity = .45 + Math.sin(t * 3) * .15;
   sol.position.set(P.x + 9, P.y + 24, P.z + 10); sol.target.position.set(P.x, P.y, P.z - 3); faiscas(dt); render.render(cena, cam);
@@ -5616,7 +5605,7 @@ function laco(ms) {
     sobra += dt; while (sobra >= PASSO && estado === 'jogo') { fisica(PASSO); sobra -= PASSO; } guiaCam(dt); const s = relogioTxt(tempo); if (s !== tUlt) $('nTempo').textContent = tUlt = s; $('avanco').firstElementChild.style.width = 100 * longeI / (trilha.length - 1) + '%';
     if (cru < .3) { quadros++; lento += cru; if (quadros === 90) { if (lento / 90 > 1 / 38) { if (nitidez > 1.3) { nitidez = 1.25; tamanho(); } else if (nitidez > 1) { nitidez = 1; tamanho(); } else if (sol.castShadow) sol.castShadow = false; } quadros = lento = 0; } }
   } else if (estado === 'inicio' || estado === 'fim') mexeMundo(dt);
-  musica(); if (estado !== 'pausa' && estado !== 'atalho') desenha(dt);
+  musica(); if (estado !== 'pausa') desenha(dt);
 }
 async function liga() {
   try { await Promise.all([document.fonts.load('40px "Lilita One"', 'Ação'), document.fonts.load('600 40px "Baloo 2"', 'Ação')]); } catch { /* usa fonte do celular */ }
