@@ -1,6 +1,6 @@
 // Guarda o jogo no celular para funcionar sem internet.
 // Com internet, busca sempre a versão mais nova. Sem internet, usa a guardada.
-const VERSAO = 'parkour-na-escola-16';
+const VERSAO = 'parkour-na-escola-17';
 const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icone.png'];
 self.addEventListener('install', e => {
   self.skipWaiting();
@@ -20,7 +20,7 @@ self.addEventListener('fetch', e => {
     const cofre = await caches.open(VERSAO), guardado = await cofre.match(e.request, { ignoreSearch: true });
     const rede = fetch(u.href, { cache: 'no-cache' }).then(r => { if (r.ok) e.waitUntil(cofre.put(u.origin + u.pathname, r.clone())); return r; });
     if (!guardado) return rede;
-    const demora = new Promise(ok => setTimeout(ok, 5000, guardado)); // internet lenta: não deixa esperando
+    const demora = new Promise(ok => setTimeout(ok, 2500, guardado)); // internet lenta: não deixa esperando
     return Promise.race([rede.then(r => r.ok ? r : guardado).catch(() => guardado), demora]);
   })());
 });

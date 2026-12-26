@@ -6289,7 +6289,7 @@ const entraConta = id => { if (id === contaId) { guardaGeral('conta', id); abre(
 $('cLista').onclick = e => { const b = e.target.closest('button'); if (b) { ligaSom(); entraConta(+b.dataset.c); } };
 $('cBonecos').onclick = e => { const b = e.target.closest('button'); if (!b) return; bonecoN = +b.dataset.b; visual.boneco = bonecoN; fazBoneca(); pintaConta(); };
 $('btNova').onclick = () => { nova_ = true; bonecoN = 0; $('cNome').value = ''; $('cErro').textContent = ''; pintaConta(); }; $('btVoltaC').onclick = () => { nova_ = false; visual.boneco = guarda.le('visual', visual).boneco ?? 0; fazBoneca(); pintaConta(); };
-$('btApaga').onclick = () => { if (!apagar) { apagar = true; return pintaConta(); } const id = contaId, eh = k => id ? k.startsWith(`lp-c${id}-`) : k.startsWith('lp-') && !/^lp-(c\d+-|contas$|conta$|mudo$|codigos$)/.test(k); try { for (const k of Object.keys(localStorage)) if (eh(k)) localStorage.removeItem(k); } catch { /* ok */ } const resto = contas.filter(c => c.id !== id); guardaGeral('contas', resto); guardaGeral('conta', resto[0].id); location.reload(); };
+$('btApaga').onclick = () => { if (!apagar) { apagar = true; return pintaConta(); } const id = contaId, eh = k => id ? k.startsWith(`lp-c${id}-`) : k.startsWith('lp-') && !/^lp-(c\d+-|contas$|conta$|mudo$|codigos$|semrede$)/.test(k); try { for (const k of Object.keys(localStorage)) if (eh(k)) localStorage.removeItem(k); } catch { /* ok */ } const resto = contas.filter(c => c.id !== id); guardaGeral('contas', resto); guardaGeral('conta', resto[0].id); location.reload(); };
 $('fConta').onsubmit = e => {
   e.preventDefault(); const nome = $('cNome').value.replace(/\s+/g, ' ').trim().slice(0, 12); if (nome.length < 2) { $('cErro').textContent = 'Escreva um apelido com 2 letras ou mais.'; return; } if (contas.some(c => c.nome.toLowerCase() === nome.toLowerCase())) { $('cErro').textContent = 'Este apelido já está em uso neste aparelho.'; return; }
   ligaSom(); $('cNome').blur(); if (!contas.length) { contas.push({ id: contaId, nome }); guardaGeral('contas', contas); guardaGeral('conta', contaId); guarda.poe('visual', visual); pintaCores(); pintaConta(); abre('materias'); return; }
@@ -6354,7 +6354,9 @@ async function liga() {
 }
 if (location.hash === '#teste') window.__jogo = { get mini() { return mini; }, comecaMini, passoMini, abre, set vidas(v) { vidas = v; }, esporte, JOGOS, PAISES, PALAVRAS, EXPERIENCIAS, B, set materia(k) { materia_ = k; }, confereFala, resumo, dificil, CODIGOS, perguntas: PERGUNTAS, contaNova, voa, get atalhos() { return atalhos; }, get moedas() { return moedas; }, get vidas() { return vidas; }, get maxF() { return maxF; }, boletim, set tombos(v) { tombos = v; }, P, entrada, fisica, carrega, comeca, get e() { return { estado, trilha, solidos, perigos, longeI, tombos, pegas, nEstrelas, tempo, relogio, chegada, salvo, camYaw }; }, info: render.info, desenha, local, set est(v) { estado = v; } };
 liga();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { /* só funciona com o jogo hospedado */ });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { // jogo guardado no aparelho: avisa uma vez que já dá para jogar sem internet
+  navigator.storage?.persist?.().catch(() => { /* ok */ }); if (!leGeral('semrede', 0)) setTimeout(() => { if (estado !== 'inicio') return; guardaGeral('semrede', 1); aviso('Pronto! Agora o jogo abre até sem internet.', 5000); }, 1500);
+}).catch(() => { /* só funciona com o jogo hospedado */ });
 }
 </script>
 </body></html>
