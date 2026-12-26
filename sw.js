@@ -1,6 +1,6 @@
 // Guarda o jogo no celular para funcionar sem internet.
 // Com internet, busca sempre a versão mais nova. Sem internet, usa a guardada.
-const VERSAO = 'parkour-na-escola-20';
+const VERSAO = 'parkour-na-escola-21';
 const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icone.png'];
 self.addEventListener('install', e => {
   self.skipWaiting();
