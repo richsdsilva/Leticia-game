@@ -1,0 +1,14 @@
+{
+  "name": "Parkour Escolar",
+  "short_name": "Parkour Escolar",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#ffc928",
+  "theme_color": "#ffc928",
+  "icons": [
+    { "src": "icone.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icone.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
