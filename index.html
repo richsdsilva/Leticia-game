@@ -81,6 +81,9 @@ svg{display:block;width:24px;height:24px;fill:currentColor}
 @media(min-width:760px) and (min-height:521px){#inicio .folha{width:430px}}
 @media(prefers-reduced-motion:reduce){#aviso,#clarao{transition:none}}
 #aba-fases .linha button{flex:1 1 auto}
+
+#fCodigo .linha button{flex:none;padding:6px 18px}#cDiz{text-align:center;margin-top:6px}#cDiz:empty{display:none}#cCodigo{text-transform:uppercase}#cCodigo::placeholder{text-transform:none}
+@media(max-height:520px) and (orientation:landscape){#fCodigo input,#fCodigo button{min-height:36px;padding-top:2px;padding-bottom:2px}#aba-loja .grande{min-height:42px}#aba-loja .fases{gap:6px}#cDiz{margin-top:2px}}
 </style></head><body>
 <canvas id="tela3d" aria-label="Jogo 3D de parkour"></canvas>
 <div id="hud" class="tela" hidden>
@@ -103,7 +106,7 @@ svg{display:block;width:24px;height:24px;fill:currentColor}
       <div id="pProntos"><div id="pBonecos" class="chips"></div><div id="pCores" class="cores"></div><button id="btCriar" class="leve destaque"></button></div>
       <div id="pCriar" hidden><div class="linha"><input id="nomeMeu" maxlength="12" placeholder="Apelido do boneco" aria-label="Apelido do boneco" autocomplete="off"><button id="btProntos" class="leve">Bonecos prontos</button></div><div id="pPartes" class="partes"></div><div id="pOpcoes" class="chips quatro"></div><div id="pCorMeu" class="cores"></div></div></div>
       <div class="linha"><button class="grande pronto">Pronto</button><button id="btSorte" class="leve" hidden>Sortear</button></div></div>
-    <div id="aba-loja" hidden><div class="cofre num"><span><i class="moeda"></i><b id="lMoedas">0</b></span><span>Lojinha</span></div><div id="lSecoes" class="chips quatro"></div><div id="lItens" class="fases tres"></div><button id="btCompra" class="leve destaque" hidden></button><button class="grande pronto">Pronto</button></div>
+    <div id="aba-loja" hidden><div class="cofre num"><span><i class="moeda"></i><b id="lMoedas">0</b></span><span>Lojinha</span></div><div id="lSecoes" class="chips quatro"></div><div id="lItens" class="fases tres"></div><button id="btCompra" class="leve destaque" hidden></button><form id="fCodigo"><div class="linha"><input id="cCodigo" maxlength="24" placeholder="Tem um código?" aria-label="Código de moedas" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"><button class="leve">Usar</button></div><p id="cDiz" role="status"></p></form><button class="grande pronto">Pronto</button></div>
     <div id="aba-musicas" hidden><div id="pMusicas" class="chips duas"></div><button class="grande pronto">Pronto</button></div>
   </div>
 </div>
@@ -4493,6 +4496,8 @@ const NOME = 'Parkour na Escola';
 const SUBTITULO = 'Rumo ao Ensino Médio';
 const PREMIO_MOEDAS = 30, PREMIO_XP = 25, XP_POR_NIVEL = 100; // prêmio de quem acerta a pergunta
 const NOTA_TOMBO = .5, NOTA_ERRO = 1; // a nota começa em 10: quanto baixa a cada tombo e na resposta errada
+// Códigos que dão moedas, uma vez por aparelho: [resumo do código, moedas]. O resumo é feito com resumo('CODIGO').
+const CODIGOS = [['qr0v51zrmeqg', 100]];
 const VELOCIDADE = 6.6, PULO = 10.6, GRAVIDADE = 26, SUPERPULO = 16.5;
 const CORES = {
   pele: ['#f6cfae', '#e0a87e', '#b87850', '#7d4a2e'],
@@ -4525,7 +4530,7 @@ function fase1(a) {
   a('lapisPe', { gap: 1.8, side: -1, dy: .4, star: 1 });
   a('lapisPe', { gap: 1.8, side: 1.4, dy: .4 });
   a('lapisPe', { gap: 1.8, side: 1, dy: .3, star: 1 });
-  a('mesa', { gap: 1.8, len: 6, w: 7, cp: 1 });
+  a('mesa', { gap: 1.8, len: 6, w: 7 });
   a('lapis', { gap: 1.2, len: 10, star: 1 });
   a('caderno', { gap: 1.8, len: 5, w: 4 });
   a('borracha', { gap: 1.6, len: 2.8, w: 3.4 });
@@ -4540,8 +4545,8 @@ function fase1(a) {
   a('lapisPe', { gap: 1.8, dy: .5 });
   a('lapisPe', { gap: 1.9, dy: .6, side: 1.2, star: 1 });
   a('livro', { gap: 1.9, dy: .5, len: 4, w: 4, side: -.8 });
-  a('mesa', { gap: 1.8, len: 6, w: 6, cp: 1 });
-  daVolta(a, -1, -1, 1, ['livros', 'lapisPe', 'ponte', 'folhas', 'mola', 'reguas']);
+  a('mesa', { gap: 1.8, len: 6, w: 6 });
+  daVolta(a, .04, -1, 1, ['cubos', 'esteira', 'mola', 'trilho', 'pistoes', 'reguas', 'discos', 'labirinto', 'folhas', 'skates']);
 }
 function fase2(a) {
   a('mesa', { len: 7, w: 8, inicio: 1 });
@@ -4557,7 +4562,7 @@ function fase2(a) {
   a('some', { gap: 2, len: 3, w: 3, fase: 0 });
   a('some', { gap: 2, len: 3, w: 3, fase: .8, star: 1 });
   a('some', { gap: 2, len: 3, w: 3, fase: 1.6 });
-  a('mesa', { gap: 2, len: 9, w: 9, cp: 1, varre: 1 });
+  a('mesa', { gap: 2, len: 9, w: 9, varre: 1 });
   a('borracha', { gap: 1.8, len: 2.6, w: 2.8 });
   a('livro', { gap: 2, len: 3.4, w: 3.4, dy: 3.8, star: 1 });
   a('borracha', { gap: 1.8, len: 2.6, w: 2.8 });
@@ -4569,8 +4574,8 @@ function fase2(a) {
   a('lapisPe', { gap: 2.2, side: 1.2, dy: -.4 });
   a('folha', { gap: 2.1, len: 2.6, w: 2.6, dy: .3, side: -1.2, star: 1 });
   a('lapisPe', { gap: 2.1, dy: .6, side: 1 });
-  a('mesa', { gap: 2.2, len: 6, w: 6, cp: 1 });
-  daVolta(a, 4, 1, 2, ['livros', 'lapisPe', 'ponte', 'folhas', 'reguas', 'somem', 'giram', 'varre']);
+  a('mesa', { gap: 2.2, len: 6, w: 6 });
+  daVolta(a, .16, 1, 2, ['trampolins', 'pendulo', 'cubos', 'labirinto', 'discos', 'elevador', 'esteira', 'skates', 'trilho']);
 }
 function fase3(a) {
   a('mesa', { len: 7, w: 8, inicio: 1 });
@@ -4587,7 +4592,7 @@ function fase3(a) {
   a('some', { gap: 2.2, len: 2.8, w: 2.8, fase: .9, star: 1 });
   a('borracha', { gap: 2, len: 2.6, w: 2.6 });
   a('livro', { gap: 2.2, len: 3.2, w: 3.2, dy: 4, star: 1 });
-  a('mesa', { gap: 2.2, len: 9, w: 9, cp: 1, varre: 1 });
+  a('mesa', { gap: 2.2, len: 9, w: 9, varre: 1 });
   a.vira(-90);
   a('folha', { gap: 2.3, len: 2.5, w: 2.5, dy: .5 });
   a('folha', { gap: 2.4, len: 2.5, w: 2.5, dy: .5, side: 1.4, star: 1 });
@@ -4597,42 +4602,53 @@ function fase3(a) {
   a('mesa', { gap: 2.4, len: 18, w: 5, rola: 3, star: 1 });
   a('skate', { gap: 2.2, len: 4.4, w: 2.4, mv: ['lado', 3, 1.3] });
   a('lapisPe', { gap: 2.4, dy: .8, star: 1 });
-  a('mesa', { gap: 2.4, len: 6, w: 6, cp: 1 });
-  daVolta(a, 8, -1, 2, ['lapisPe', 'skates', 'mola', 'rolando', 'somem', 'bolas', 'giram', 'varre']);
+  a('mesa', { gap: 2.4, len: 6, w: 6 });
+  daVolta(a, .28, -1, 2, ['prensa', 'pistoes', 'esteira', 'pendulo', 'trampolins', 'discos', 'labirinto', 'elevador', 'cubos']);
 }
 
 /* ===== FASES INFINITAS =====
    Da fase 4 em diante o jogo inventa o caminho. O mesmo número dá sempre o mesmo caminho. */
 const TEMAS = [['corredor', 'Corredor'], ['refeitorio', 'Refeitório'], ['patio', 'Pátio'], ['laboratorio', 'Laboratório'], ['arte', 'Sala de arte'], ['noite', 'Quadra à noite'], ['sala', 'Sala de aula'], ['biblioteca', 'Biblioteca'], ['ceu', 'Recreio nas nuvens'], ['quadra', 'Quadra']];
 const fase = i => FASES[i] || { nome: TEMAS[(i - 3) % TEMAS.length][1], tema: TEMAS[(i - 3) % TEMAS.length][0], monta: a => inventa(a, i) };
-function inventa(a, i) {
-  a('mesa', { len: 7, w: 8, inicio: 1 }); daVolta(a, i - 3, sorte() < .5 ? -1 : 1, 0);
+const dificil = i => Math.min(1, .32 + (i - 3) * .05); // 0 é fácil e 1 é o máximo, que chega lá pela fase 18
+const VEZ = ['cubos', 'rolando', 'discos', 'folhas', 'prensa', 'skates', 'labirinto', 'giram', 'trampolins', 'varre', 'pistoes', 'somem', 'esteira', 'mola', 'pendulo', 'lapisPe', 'elevador', 'bolas', 'trilho', 'reguas'];
+function inventa(a, i) { // cada fase começa em outro ponto da lista, então fases seguidas têm obstáculos diferentes
+  const k = i - 3, s = sorte() < .5 ? -1 : 1, nomes = VEZ.map((_, q) => VEZ[(k * 7 + q) % VEZ.length]);
+  a('mesa', { len: 7, w: 8, inicio: 1 }); daVolta(a, dificil(i), s, 0, nomes);
 }
 /* Continua o caminho até dar a volta no mapa e chegar atrás do começo.
-   k = dificuldade, s = lado da curva (-1 direita, 1 esquerda), lado1 = em qual dos 4 lados do mapa está, nomes = pedaços que podem sair */
-function daVolta(a, k, s, lado1, nomes) {
-  ladoV = s; const d = 1 - Math.exp(-(k + 2) / 14), ate = (m, n) => m + (n - m) * d, gap = () => ate(1.8, 2.4) + sorte() * .15, lado = m => (Math.abs(a.desvio()) > 2.5 ? -Math.sign(a.desvio()) : sorte() < .5 ? -1 : 1) * m * (.6 + sorte() * .4);
-  const sobe = () => a.alt() > 9 ? -.5 : a.alt() < -3 ? .7 : (sorte() - .3) * .9, tam = (m, n) => ate(m, n);
+   d = dificuldade, s = lado da curva (-1 direita, 1 esquerda), lado1 = em qual dos 4 lados do mapa está, nomes = obstáculos, na ordem */
+function daVolta(a, d, s, lado1, nomes) {
+  ladoV = s; const ate = (m, n) => m + (n - m) * d, gap = () => ate(1.8, 3.3) + sorte() * .2, vel = ate(1, 1.55), lado = m => (Math.abs(a.desvio()) > 2.5 ? -Math.sign(a.desvio()) : sorte() < .5 ? -1 : 1) * m * (.6 + sorte() * .4);
+  const sobe = () => a.alt() > 8 ? -.7 : a.alt() < -3 ? .7 : (sorte() - .3) * .9, tam = ate, alto = () => a.alt() > 5;
   const partes = {
-    livros() { for (let q = 0; q < 4; q++) a('livro', { gap: gap(), len: tam(3.5, 2.7), w: tam(3.5, 2.7), side: lado(1.2), dy: sobe(), star: q % 2 }); },
-    lapisPe() { let s = 1; for (let q = 0; q < 4; q++, s = -s) a('lapisPe', { gap: gap(), side: s * 1.2, dy: sobe(), star: q === 2 }); },
-    ponte() { a('lapis', { gap: 1.6, len: 8 + sorte() * 3, star: 1 }); a('caderno', { gap: gap(), len: 4.4, w: 4 }); },
-    folhas() { let s = 1; for (let q = 0; q < 3; q++, s = -s) a('folha', { gap: gap(), len: tam(2.8, 2.5), w: tam(2.8, 2.5), side: s, dy: .2, star: q === 1 }); },
-    mola() { if (a.alt() > 6) return partes.folhas(); a('borracha', { gap: 1.8, len: 2.7, w: 3 }); a('livro', { gap: 2, len: tam(4.4, 3.4), w: tam(4.4, 3.4), dy: 3.6, star: 1 }); },
-    reguas() { a('regua', { gap: gap(), len: 4.6, w: 2.5, mv: ['lado', 2.4, ate(.9, 1.3)], star: 1 }); if (k > 2) a('regua', { gap: gap() + .6, len: 4.4, w: 2.4, mv: ['cima', 1.2, ate(.9, 1.3)], dy: .4 }); },
-    skates() { a('skate', { gap: 2, len: 4.4, w: 2.5, mv: ['lado', 2.4, ate(1, 1.4)] }); a('skate', { gap: 2.1, len: 4.4, w: 2.5, mv: ['lado', -2.4, ate(1, 1.4)], star: 1 }); },
-    rolando() { a('mesa', { gap: gap(), len: 17, w: 5, rola: 2, star: 1 }); },
-    somem() { for (let q = 0; q < 3; q++) a('some', { gap: gap(), len: tam(3, 2.7), w: tam(3, 2.7), fase: q * .8, star: q === 1 }); },
-    bolas() { a('mesa', { gap: gap(), len: 17, w: 5, bolas: k > 7 ? 3 : 2, star: 1 }); },
-    giram() { a('lapis', { gap: 1.6, len: 9, gira: (sorte() < .5 ? -1 : 1) * ate(1, 1.5), star: 1 }); a('caderno', { gap: gap(), len: 4.4, w: 4 }); },
-    varre() { a('mesa', { gap: gap(), len: 9, w: 9, varre: 1 }); },
+    lapisPe() { let q = 0, l = sorte() < .5 ? -1 : 1; for (; q < 4; q++, l = -l) a('lapisPe', { gap: gap(), side: l * ate(1, 1.7), dy: sobe(), star: q === 2 }); },
+    folhas() { let l = 1; for (let q = 0; q < 4; q++, l = -l) a('folha', { gap: gap(), len: tam(2.8, 2), w: tam(2.8, 2), side: l * ate(.8, 1.4), dy: .2, star: q === 1, treme: ate(.75, .42) }); },
+    mola() { if (alto()) return partes.folhas(); a('borracha', { gap: 1.8, len: 2.7, w: tam(3, 2.3) }); a('livro', { gap: ate(2, 3), len: tam(4.4, 2.8), w: tam(4.4, 2.8), dy: ate(3.4, 4), star: 1 }); },
+    reguas() { a('regua', { gap: ate(1.8, 2.4), len: 4.6, w: tam(2.6, 1.9), mv: ['lado', 2.4, ate(.9, 1.6)], star: 1 }); a('regua', { gap: ate(2, 2.6), len: 4.4, w: tam(2.6, 1.9), mv: ['lado', -2.4, ate(.9, 1.6)] }); if (d > .5) a('regua', { gap: 2.4, len: 3.4, w: 2, mv: ['frente', 1, 1.3] }); },
+    skates() { for (let q = 0; q < (d > .45 ? 3 : 2); q++) a('skate', { gap: ate(1.9, 2.4), len: tam(4.6, 3.4), w: 2.4, mv: ['lado', (q % 2 ? -1 : 1) * 2.5, ate(1, 1.75)], star: q === 1 }); },
+    rolando() { a('mesa', { gap: gap(), len: 17, w: tam(5, 4.6), rola: d > .6 ? 3 : 2, vel: ate(1, 1.2), star: 1 }); },
+    somem() { for (let q = 0; q < 4; q++) a('some', { gap: gap(), len: tam(3, 2.2), w: tam(3, 2.2), fase: q * .8, side: q % 2 ? .8 : -.8, star: q === 1, dura: ate(3.4, 2.7) }); },
+    bolas() { a('mesa', { gap: gap(), len: 17, w: tam(5, 4.2), bolas: d > .5 ? 3 : 2, vel, star: 1 }); },
+    giram() { const l = sorte() < .5 ? -1 : 1; a('lapis', { gap: 1.6, len: 9, gira: l * ate(.9, 1.9), star: 1 }); a('caderno', { gap: ate(1.8, 2.4), len: 3, w: 3 }); if (d > .4) a('lapis', { gap: 1.8, len: 8, gira: -l * ate(.9, 1.9) }); },
+    varre() { a('mesa', { gap: gap(), len: 9, w: 9, varre: 1, vel, star: d > .3 }); },
+    cubos() { let l = sorte() < .5 ? -1 : 1; const v = alto() ? -.8 : ate(.6, .95); for (let q = 0; q < 5; q++, l = -l) a('cubo', { gap: ate(1.5, 2.5), len: tam(2.1, 1.45), w: tam(2.1, 1.45), side: l * ate(.9, 1.5), dy: v, star: q === 3 }); },
+    esteira() { a('esteira', { gap: gap(), len: 13, w: tam(4.4, 3), puxa: ate(2, 4), star: 1, rola: d > .75 ? 1 : 0 }); },
+    discos() { let l = sorte() < .5 ? -1 : 1; for (let q = 0; q < 3; q++, l = -l) { const r = tam(5.4, 3.8); a('disco', { gap: ate(1.7, 2.8), len: r, w: r, giro: l * ate(1, 2.5), side: l * .8, dy: q ? .3 : 0, star: q === 1 }); } },
+    trilho() { a('regua', { gap: 1.7, len: 9, w: tam(1.4, .72), star: 1 }); a('caderno', { gap: ate(1.6, 2.3), len: 2.6, w: 2.6, side: lado(1) }); a('regua', { gap: 1.7, len: 7, w: tam(1.3, .7), mv: d > .35 ? ['lado', 1.1, ate(.7, 1.1)] : 0 }); },
+    prensa() { a('mesa', { gap: gap(), len: 16, w: 4.6, prensa: 3, vel: ate(.85, 1.35), star: 1 }); },
+    pendulo() { a('mesa', { gap: gap(), len: 17, w: tam(4.4, 3), pendulo: d > .45 ? 3 : 2, vel: ate(.9, 1.4), star: 1 }); },
+    pistoes() { let l = 1; for (let q = 0; q < 4; q++, l = -l) a('lapisPe', { gap: ate(1.7, 2.6), side: l * .9, dy: q ? 0 : .2, mv: ['cima', ate(.7, 1.05), ate(1, 1.7), q * 1.6], star: q === 2 }); },
+    elevador() { const v = alto() ? -1 : 1; a('regua', { gap: 1.8, len: 3.6, w: tam(3.4, 2.4), dy: v * 1.5, mv: ['cima', 1.8, ate(.9, 1.35)], star: 1 }); a('livro', { gap: ate(1.7, 2.3), len: tam(3.4, 2.5), w: tam(3.4, 2.5), dy: v * 2 }); if (d > .4) a('regua', { gap: 1.9, len: 3.4, w: tam(3.4, 2.4), dy: a.alt() > 5 ? -1.5 : 1.2, mv: ['cima', 1.6, ate(.9, 1.35), 2] }); },
+    labirinto() { a('mesa', { gap: gap(), len: 15, w: 7, muros: d > .5 ? 4 : 3, vao: ate(2.3, 1.45) }); },
+    trampolins() { a('borracha', { gap: 1.8, len: 2.8, w: tam(3, 2.3) }); a('borracha', { gap: ate(3.4, 4.6), len: 2.8, w: tam(3, 2.3), side: lado(1), dy: alto() ? -.6 : .3 }); a('livro', { gap: ate(2.8, 3.8), len: tam(4, 2.8), w: tam(4, 2.8), dy: alto() ? .6 : 2.4, star: 1 }); },
   };
-  const libera = nomes || Object.keys(partes).slice(0, 7 + k), M = Math.min(84, 52 + k * 1.6); let usa = [], ant = '';
+  const M = 54 + d * 28; let usa = [], conta = 0;
   const chegou = q => { const [x, z] = a.pos(), X = -s * x; return q === 0 ? -z >= M : q === 1 ? X >= M : q === 2 ? z >= 22 : X <= 14; };
   for (let q = lado1; q < 4; q++) {
     while (!chegou(q)) {
-      if (!usa.length) usa = libera.slice(); let p; do p = Math.floor(sorte() * usa.length); while (usa[p] === ant && usa.length > 1); ant = usa.splice(p, 1)[0]; partes[ant]();
-      if (q < 3 || !chegou(3)) a('mesa', { gap: gap(), len: 6, w: 6, cp: 1 });
+      if (!usa.length) usa = nomes.slice(); partes[usa.shift()](); const cp = conta++ % 2 === (lado1 ? 0 : 1); // salva a cada dois obstáculos
+      if (q < 3 || !chegou(3)) { const m = cp ? 6 : 4.6; a('mesa', { gap: gap(), len: m, w: m, cp }); }
     }
     if (q < 3) a.vira(s * 90);
   }
@@ -4848,6 +4864,18 @@ const pecas = {
   regua(g, o) { const m = texMatSe('reg', () => new T.MeshLambertMaterial({ map: tx.regua })), s = mat('#38b5a6'); const b = poe(g, caixaG(o.w, .24, o.len, 0), [s, s, m, s, s, s], 0, -.12); b.castShadow = true; },
   folha(g, o) { const s = mat('#ffd21f'); poe(g, caixaG(o.w, .16, o.len, 0), [s, s, texMatSe('post', () => new T.MeshLambertMaterial({ map: tx.postit })), s, s, s], 0, -.08); },
   some(g, o) { o.mats = [new T.MeshLambertMaterial({ color: '#b07bff', transparent: true }), new T.MeshLambertMaterial({ color: '#efe2ff', transparent: true })]; caixa(g, o.w, .3, o.len, o.mats[0], 0, -.15, 0, .12); caixa(g, o.w - .7, .04, o.len - .7, o.mats[1], 0, .01, 0, 0); },
+  cubo(g, o) {
+    const i = o.i0 % 6, cor = LAPIS[i], m = texMatSe('cubo' + i, () => texMat(128, 128, (c, w, h) => { c.fillStyle = '#ffeccb'; c.fillRect(0, 0, w, h); c.strokeStyle = cor; c.lineWidth = 16; c.strokeRect(8, 8, w - 16, h - 16); c.fillStyle = cor; fonte(c, 78); c.fillText('ESCOLA'[i], w / 2, h / 2 + 5); }));
+    poe(g, caixaG(o.w, 1.6, o.len, .1), m, 0, -.8); apoio(g, o, 1.6);
+  },
+  disco(g, o) {
+    const e = o.roda = B2(g), r = o.w / 2; poe(e, geo('dc' + r, () => new T.CylinderGeometry(r, r, .3, 32)), mat('#8b5cf6'), 0, -.15); poe(e, geo('dc2' + r, () => new T.CylinderGeometry(r * .86, r * .86, .04, 32)), mat('#fff3d0'), 0, .005);
+    for (let i = 0; i < 6; i++) { const b = caixa(e, .22, .03, r * .5, mat(LAPIS[i]), Math.sin(i * PI / 3) * r * .52, .025, Math.cos(i * PI / 3) * r * .52, 0); b.rotation.y = i * PI / 3; } poe(e, geo('dcm', () => new T.CylinderGeometry(.3, .3, .06, 18)), mat('#ff5d73'), 0, .03); apoio(g, o, .3);
+  },
+  esteira(g, o) {
+    caixa(g, o.w + .3, .5, o.len, mat('#4a6fa8'), 0, -.3, 0, .1); const m = new T.MeshLambertMaterial({ map: pinta(64, 64, (c, w, h) => { c.fillStyle = '#3b4260'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffc928'; c.lineWidth = 9; c.beginPath(); c.moveTo(8, 14); c.lineTo(32, 44); c.lineTo(56, 14); c.stroke(); }, 2, Math.round(o.len / 1.6)) }), f = poe(g, new T.PlaneGeometry(o.w - .1, o.len - .1), m, 0, .01, 0, false); f.rotation.x = -PI / 2; o.tapete = m.map;
+    for (const s of [-1, 1]) for (const q of [-1, 1]) { const h = o.y - CHAO; poe(g, geo('pe' + h, () => new T.CylinderGeometry(.2, .2, h, 8)), mat('#4a6fa8'), s * (o.w / 2 - .3), -h / 2 - .5, q * (o.len / 2 - .8)); }
+  },
   skate(g, o) {
     caixa(g, o.w, .22, o.len, mat('#ff5d73'), 0, -.11, 0, .1); caixa(g, o.w - .5, .03, o.len - .6, mat('#33364a'), 0, .008, 0, 0); caixa(g, .3, .035, o.len - .6, mat('#ffc928'), 0, .012, 0, 0);
     for (const z of [-1, 1]) for (const s of [-1, 1]) poe(g, geo('roda', () => new T.CylinderGeometry(.32, .32, .3, 16)), mat('#fff'), s * (o.w / 2 - .3), -.5, z * (o.len / 2 - .9)).rotation.z = PI / 2;
@@ -4872,25 +4900,39 @@ function criador() {
     x = o.x + fx * o.len / 2; z = o.z + fz * o.len / 2;
     if (tipo === 'lapis') { x += fx * .6; z += fz * .6; }
     const g = o.g = new T.Group(); g.position.set(o.x, o.y, o.z); g.rotation.y = yaw; o.i0 = trilha.length; (TROCAS[fase(atual).tema]?.[tipo] || pecas[tipo])(g, o); cena.add(g);
-    Object.assign(o, { hx: o.w / 2, hz: o.len / 2, alt: { folha: .2, regua: .25, some: .3, skate: .3, mesa: .8, lapisPe: 3, livro: .9 }[tipo] || .7, bx: o.x, by: o.y, bz: o.z, vx: 0, vy: 0, vz: 0, ativo: true, i: trilha.length });
+    Object.assign(o, { hx: o.w / 2, hz: o.len / 2, alt: { folha: .2, regua: .25, some: .3, skate: .3, mesa: .8, cubo: 1.6, lapisPe: 3, livro: .9 }[tipo] || .7, bx: o.x, by: o.y, bz: o.z, vx: 0, vy: 0, vz: 0, ativo: true, i: trilha.length });
     if (o.star) {
-      const e = poe(cena, estrelaG(), mat('#ffcf2e', { emissive: '#a86a00' }), 0, 0, 0); e.receiveShadow = false;
+      const e = poe(cena, estrelaG(), mat('#ffcf2e', { emissive: '#a86a00' }), o.x, o.y + 1.5, o.z); e.receiveShadow = false;
       estrelas.push({ m: e, s: o, h: tipo === 'livro' || tipo === 'mesa' ? 1.9 : 1.2, pega: false }); nEstrelas++;
     }
     if (o.cp) bandeira(o);
     if (o.fim) portal(o);
-    if (!o.gira && !o.mola) junta(g);
+    if (!o.gira && !o.mola && !o.roda) junta(g);
     if (o.rola) for (let i = 0; i < o.rola; i++) {
       const m = new T.Group(); cena.add(m); const e = poe(m, hexG(.5, o.w - .2), mat(LAPIS[i + 1], { flatShading: true })); e.rotation.z = PI / 2; const p1 = poe(m, geo('rp', () => new T.CylinderGeometry(.44, .44, .3, 16)), mat('#ff8fa0'), o.w / 2 - .1); p1.rotation.z = PI / 2;
-      const [fx2, fz2] = f(); perigos.push({ m, hx: o.w / 2, hy: .38, hz: .38, yaw, kx: -fx2, kz: -fz2, mexe(t) { const L = o.len - 1.2, u = ((t * 3.1 + i * L / o.rola) % L); const q = L / 2 - u; this.x = o.x + fx2 * q; this.z = o.z + fz2 * q; this.y = o.y + .48; const k2 = limita(Math.min(u, L - u) * 2, .01, 1); m.scale.setScalar(k2); this.ativo = k2 > .8; m.rotation.order = 'YXZ'; m.rotation.set(u * 2, o.yaw, 0); } });
+      const [fx2, fz2] = f(); perigos.push({ m, hx: o.w / 2, hy: .38, hz: .38, yaw, kx: -fx2, kz: -fz2, mexe(t) { const L = o.len - 1.2, u = ((t * 3.1 * (o.vel || 1) + i * L / o.rola) % L); const q = L / 2 - u; this.x = o.x + fx2 * q; this.z = o.z + fz2 * q; this.y = o.y + .48; const k2 = limita(Math.min(u, L - u) * 2, .01, 1); m.scale.setScalar(k2); this.ativo = k2 > .8; m.rotation.order = 'YXZ'; m.rotation.set(u * 2, o.yaw, 0); } });
     }
     if (o.bolas) for (let i = 0; i < o.bolas; i++) {
       const m = poe(cena, geo('bola', () => new T.SphereGeometry(.8, 20, 14)), texMatSe('bola', () => texMat(256, 128, (c, w, h) => { c.fillStyle = '#ff8126'; c.fillRect(0, 0, w, h); c.strokeStyle = '#4a1f10'; c.lineWidth = 5; for (const q of [0, 64, 128, 192, 256]) { c.beginPath(); c.moveTo(q, 0); c.lineTo(q, h); c.stroke(); } c.beginPath(); c.moveTo(0, 64); c.lineTo(w, 64); c.stroke(); })));
-      const [fx2, fz2] = f(), [dx2, dz2] = d(); perigos.push({ m, r: .74, mexe(t) { const q = (i - (o.bolas - 1) / 2) * 4.6, s = Math.sin(t * 1.25 + i * 2.1) * 3.6, c = Math.sign(Math.cos(t * 1.25 + i * 2.1)); this.x = o.x + fx2 * q + dx2 * s; this.z = o.z + fz2 * q + dz2 * s; this.y = o.y + .8 + Math.abs(Math.sin(t * 2.6 + i)) * 1.5; this.kx = dx2 * c; this.kz = dz2 * c; m.position.set(this.x, this.y, this.z); m.rotation.set(t * 2, 0, -s); } });
+      const [fx2, fz2] = f(), [dx2, dz2] = d(); perigos.push({ m, r: .74, mexe(t) { const q = (i - (o.bolas - 1) / 2) * 4.6, ft = t * (o.vel || 1), s = Math.sin(ft * 1.25 + i * 2.1) * 3.6, c = Math.sign(Math.cos(ft * 1.25 + i * 2.1)); this.x = o.x + fx2 * q + dx2 * s; this.z = o.z + fz2 * q + dz2 * s; this.y = o.y + .8 + Math.abs(Math.sin(t * 2.6 + i)) * 1.5; this.kx = dx2 * c; this.kz = dz2 * c; m.position.set(this.x, this.y, this.z); m.rotation.set(t * 2, 0, -s); } });
+    }
+    if (o.pendulo) for (let i = 0; i < o.pendulo; i++) { // bola de papel presa numa corda
+      const [fx2, fz2] = f(), [dx2, dz2] = d(), q = (i - (o.pendulo - 1) / 2) * 5, C = 7.4, m = new T.Group(); cena.add(m); poe(m, geo('corda', () => new T.CylinderGeometry(.07, .07, C, 6)), mat('#7a4a2c'), 0, C / 2, 0); poe(m, geo('bolaP', () => new T.SphereGeometry(.95, 14, 10)), mat('#ff5d73'), 0, 0, 0); poe(m, geo('cinta', () => new T.TorusGeometry(.95, .1, 6, 24)), mat('#ffffff'), 0, 0, 0).rotation.x = PI / 2;
+      const am = mat('#ffc928'), hp = o.y - CHAO + C + 1; for (const s of [-1, 1]) poe(g, geo('pp' + hp, () => new T.CylinderGeometry(.22, .22, hp, 8)), am, s * 6, C + 1 - hp / 2, -q); const tr = poe(g, geo('trave', () => new T.CylinderGeometry(.24, .24, 12.4, 8)), am, 0, C + 1.1, -q); tr.rotation.z = PI / 2;
+      perigos.push({ m, r: .88, mexe(t) { const a = Math.sin(t * 1.55 * (o.vel || 1) + i * 1.5) * .72, v = Math.sign(Math.cos(t * 1.55 * (o.vel || 1) + i * 1.5)), s = Math.sin(a) * C; this.x = o.x + fx2 * q + dx2 * s; this.z = o.z + fz2 * q + dz2 * s; this.y = o.y + C + 1.1 - Math.cos(a) * C; this.kx = dx2 * v; this.kz = dz2 * v; m.position.set(this.x, this.y, this.z); m.rotation.set(0, o.yaw, a, 'YXZ'); } });
+    }
+    if (o.prensa) for (let i = 0; i < o.prensa; i++) { // carimbo gigante
+      const [fx2, fz2] = f(), q = (i - (o.prensa - 1) / 2) * 4.8, m = new T.Group(); cena.add(m); m.rotation.y = yaw; caixa(m, o.w - .1, 1, 1.7, mat('#ff5d73'), 0, 0, 0, .1); caixa(m, o.w - .1, .22, 1.8, mat('#1b2559'), 0, -.5, 0, .05); poe(m, geo('cabo', () => new T.CylinderGeometry(.35, .35, 3, 12)), mat('#b9743f'), 0, 1.9, 0);
+      const az = mat('#2f7bff'); for (const s of [-1, 1]) caixa(g, .35, 6.6, .9, az, s * (o.w / 2 + .3), 2.6, -q, .08); caixa(g, o.w + .95, .5, 1.1, az, 0, 6, -q, .1);
+      perigos.push({ m, hx: o.w / 2 - .05, hy: .6, hz: .85, yaw, kx: -fx2, kz: -fz2, x: o.x + fx2 * q, z: o.z + fz2 * q, mexe(t) { const u = (t * (o.vel || 1) + i * .95) % 2.85, y = u < 1.55 ? 4.5 + (u > 1.2 ? Math.sin(u * 50) * .07 : 0) : u < 1.72 ? 4.5 - 3.9 * (u - 1.55) / .17 : u < 2.25 ? .6 : .6 + 3.9 * (u - 2.25) / .6; this.y = o.y + y; this.u = u; } });
+    }
+    if (o.muros) { // livros em pé: é preciso achar a abertura
+      o.pontos = []; const [fx2, fz2] = f(), [dx2, dz2] = d(); for (let i = 0; i < o.muros; i++) { const s = i % 2 ? 1 : -1, q = ((o.muros - 1) / 2 - i) * (o.len - 4) / (o.muros - 1), w = o.w - o.vao, X = s * o.vao / 2, m = { tipo: 'muro', i: o.i, yaw, hx: w / 2, hz: .3, alt: 2.7, x: o.x + dx2 * X - fx2 * q, z: o.z + dz2 * X - fz2 * q, y: o.y + 2.7, ativo: true }; m.bx = m.x; m.by = m.y; m.bz = m.z; m.g = g; solidos.push(m); const p = -s * (o.w / 2 - o.vao / 2); o.pontos.push([p, q + 1.2], [p, q - 1]);
+        for (let u = -w / 2, k = 0; u < w / 2 - .05; k++) { const e = Math.min(.62, w / 2 - u); caixa(g, e - .03, 2.7 - (k % 3) * .22, .6, mat(CAPAS[(k + i * 2) % 7]), X + u + e / 2, 1.35 - (k % 3) * .11, q, .05); u += e; } }
     }
     if (o.varre) {
       const m = new T.Group(); cena.add(m); const L = o.w - 1; const s = mat('#38b5a6'); poe(m, caixaG(L, .5, .2, 0), [s, s, s, s, mat('#7fe0d2'), mat('#7fe0d2')]); poe(m, geo('pino', () => new T.CylinderGeometry(.35, .5, 1, 16)), mat('#ff5d73'), 0, 0);
-      perigos.push({ m, hx: L / 2, hy: .25, hz: .12, yaw: 0, x: o.x, z: o.z, y: o.y + .5, mexe(t) { this.yaw = t * 1.25; m.position.set(this.x, this.y, this.z); m.rotation.y = this.yaw; const lx = (P.x - this.x) * Math.cos(this.yaw) - (P.z - this.z) * Math.sin(this.yaw), q = Math.sign(lx); this.kx = -q * Math.sin(this.yaw); this.kz = -q * Math.cos(this.yaw); } });
+      perigos.push({ m, hx: L / 2, hy: .25, hz: .12, yaw: 0, x: o.x, z: o.z, y: o.y + .5, mexe(t) { this.yaw = t * 1.25 * (o.vel || 1); m.position.set(this.x, this.y, this.z); m.rotation.y = this.yaw; const lx = (P.x - this.x) * Math.cos(this.yaw) - (P.z - this.z) * Math.sin(this.yaw), q = Math.sign(lx); this.kx = -q * Math.sin(this.yaw); this.kz = -q * Math.cos(this.yaw); } });
     }
     solidos.push(o); trilha.push(o); ult = o; return o;
   };
@@ -5290,6 +5332,15 @@ function sorteiaPergunta(i) {
 const num = v => Math.max(0, Math.floor(+v) || 0), cofre = guarda.le('cofre', {}) || {}; let moedas = num(cofre.moedas), xp = num(cofre.xp);
 const nivel = () => Math.floor(xp / XP_POR_NIVEL) + 1;
 let aba = 'fases';
+function resumo(t) { // transforma o código num número, para ele não ficar escrito aqui
+  t = 'escola|' + String(t).normalize('NFD').toUpperCase().replace(/[^A-Z0-9]/g, ''); let a = 0xdeadbeef, b = 0x41c6ce57; for (let v = 0; v < 3000; v++) for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); a ^= b >>> 15; b ^= a >>> 13; }
+  return (a >>> 0).toString(36) + (b >>> 0).toString(36);
+}
+function usaCodigo(t) {
+  if (!t.trim()) return ['Escreva o código.', 0]; const h = resumo(t), c = CODIGOS.find(x => x[0] === h), L = guarda.le('codigos', []), usados = Array.isArray(L) ? L : [];
+  if (!c) return ['Esse código não existe.', 0]; if (usados.includes(h)) return ['Você já usou este código.', 0];
+  guarda.poe('codigos', [...usados, h]); moedas += c[1]; guarda.poe('cofre', { moedas, xp }); pintaCofre(); return [`Você ganhou ${c[1]} moedas!`, c[1]];
+}
 /* ===== JOGO ===== */
 const P = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }; let sombraP;
 let estado = 'inicio', maxF = Math.max(3, guarda.le('max', 3) | 0), atual = limita(guarda.le('fase', 0) | 0, 0, maxF), relogio = 0, tempo = 0, pegas = 0, tombos = 0, longeI = 0, salvo, avisoT, camYaw = 0, camPitch = .36, maoT = 0;
@@ -5324,10 +5375,11 @@ function mexeMundo(dt) {
   relogio += dt; const t = relogio;
   for (const o of solidos) {
     const x0 = o.x, y0 = o.y, z0 = o.z;
-    if (o.mv) { const [d, amp, sp] = o.mv, q = Math.sin(t * sp) * amp, c = Math.cos(o.yaw), s = Math.sin(o.yaw); if (d === 'cima') o.y = o.by + q; else if (d === 'lado') { o.x = o.bx + c * q; o.z = o.bz - s * q; } else { o.x = o.bx - s * q; o.z = o.bz - c * q; } o.g.position.set(o.x, o.y, o.z); }
+    if (o.mv) { const [d, amp, sp, ini = 0] = o.mv, q = Math.sin(t * sp + ini) * amp, c = Math.cos(o.yaw), s = Math.sin(o.yaw); if (d === 'cima') o.y = o.by + q; else if (d === 'lado') { o.x = o.bx + c * q; o.z = o.bz - s * q; } else { o.x = o.bx - s * q; o.z = o.bz - c * q; } o.g.position.set(o.x, o.y, o.z); }
     o.dx = o.x - x0; o.dy = o.y - y0; o.dz = o.z - z0;
-    if (o.tipo === 'folha' && o.cai) { o.cai += dt; const c = o.cai; if (c < .7) { o.g.position.y = o.y + Math.sin(c * 60) * .03; o.g.rotation.z = Math.sin(c * 45) * .03; } else if (c < 3) { o.ativo = false; const k = c - .7; o.g.position.y = o.by - k * k * 9; o.g.rotation.z = k * .7; o.g.visible = k < 1.5; } else levanta(o); }
-    if (o.tipo === 'some') { const u = (t + 20 - o.fase) % 4.6; o.ativo = u < 3.4; const al = u < 2.6 ? 1 : u < 3.4 ? (Math.sin(u * 28) > 0 ? .95 : .45) : .13; o.mats[0].opacity = o.mats[1].opacity = al; }
+    if (o.tipo === 'folha' && o.cai) { o.cai += dt; const c = o.cai; if (c < (o.treme || .7)) { o.g.position.y = o.y + Math.sin(c * 60) * .03; o.g.rotation.z = Math.sin(c * 45) * .03; } else if (c < 3) { o.ativo = false; const k = c - (o.treme || .7); o.g.position.y = o.by - k * k * 9; o.g.rotation.z = k * .7; o.g.visible = k < 1.5; } else levanta(o); }
+    if (o.tipo === 'some') { const u = (t + 20 - o.fase) % 4.6; const L = o.dura || 3.4; o.ativo = u < L; const al = u < L - .8 ? 1 : u < L ? (Math.sin(u * 28) > 0 ? .95 : .45) : .13; o.mats[0].opacity = o.mats[1].opacity = al; }
+    if (o.roda) o.roda.rotation.y += o.giro * dt; if (o.tapete) o.tapete.offset.y = (o.tapete.offset.y + o.puxa * dt / 1.6) % 1;
     if (o.gira) o.eixo.rotation.z += -o.gira / .75 * dt;
     if (o.mola) o.mola.scale.y += (1 - o.mola.scale.y) * Math.min(1, dt * 9);
   }
@@ -5336,7 +5388,7 @@ function mexeMundo(dt) {
 function fisica(dt) {
   mexeMundo(dt); tempo += dt; if (P.voo) return passoVoo(dt);
   // carrega a personagem junto com o que se mexe
-  const c = P.chao; if (c) { P.x += c.dx; P.y += c.dy; P.z += c.dz; if (c.gira) { P.x += Math.cos(c.yaw) * c.gira * dt; P.z -= Math.sin(c.yaw) * c.gira * dt; } }
+  const c = P.chao; if (c) { P.x += c.dx; P.y += c.dy; P.z += c.dz; if (c.gira) { P.x += Math.cos(c.yaw) * c.gira * dt; P.z -= Math.sin(c.yaw) * c.gira * dt; } if (c.puxa) { P.x += Math.sin(c.yaw) * c.puxa * dt; P.z += Math.cos(c.yaw) * c.puxa * dt; } if (c.giro) { const s = Math.sin(c.giro * dt), k = Math.cos(c.giro * dt), x = P.x - c.x, z = P.z - c.z; P.x = c.x + x * k + z * s; P.z = c.z - x * s + z * k; P.yaw += c.giro * dt; } }
   let wx, wz; if (entrada.mundo) [wx, wz] = entrada.mundo; else { const s = Math.sin(camYaw), k = Math.cos(camYaw); wx = k * entrada.x - s * entrada.y; wz = -s * entrada.x - k * entrada.y; }
   P.tonto = Math.max(0, P.tonto - dt); P.livre = Math.max(0, P.livre - dt); if (P.tonto) wx = wz = 0;
   const ac_ = (P.chao ? 62 : 34) * dt * (P.tonto ? .15 : 1), ax = wx * VELOCIDADE - P.vx, az = wz * VELOCIDADE - P.vz, m = Math.hypot(ax, az); if (m > 0) { const k = Math.min(1, ac_ / m); P.vx += ax * k; P.vz += az * k; }
@@ -5346,7 +5398,7 @@ function fisica(dt) {
   P.vy = Math.max(-24, P.vy - GRAVIDADE * dt); const pe0 = P.y, eraNoAr = !P.chao, quedaV = P.vy;
   P.x += P.vx * dt; P.z += P.vz * dt; P.y += P.vy * dt; const antes = P.chao; P.chao = null;
   for (const o of solidos) {
-    if (!o.ativo) continue; const [lx, lz] = local(o, P.x, P.z); if (Math.abs(lx) > o.hx + R || Math.abs(lz) > o.hz + R) continue;
+    if (!o.ativo) continue; const [lx, lz] = local(o, P.x, P.z); if (Math.abs(lx) > o.hx + R || Math.abs(lz) > o.hz + R || (o.roda && Math.hypot(lx, lz) > o.hx + R * .5)) continue;
     if (P.y > o.y + .001 || P.y + ALT < o.y - o.alt) { if (!(antes === o && P.vy <= 0 && P.y - o.y < .12)) continue; }
     const topoAntes = o.y - o.dy;
     if (P.vy <= 0 && pe0 >= topoAntes - .34) { P.y = o.y; P.vy = 0; P.chao = o; continue; }
@@ -5452,7 +5504,7 @@ function perguntar() {
   modo(soOp ? 'escolher' : modoP); $('pergunta').hidden = false;
 }
 function boletim(materia, ok) {
-  $('pergunta').hidden = true; const n = limita(10 - tombos * NOTA_TOMBO - (ok ? 0 : NOTA_ERRO), 0, 10), menos = v => `−${String(v).replace('.', ',')} na nota`, rec = guarda.le('rec2', {}), r = rec[atual], melhor = !r || tempo < r.t; rec[atual] = { t: melhor ? tempo : r.t, e: Math.max(pegas, r?.e || 0) }; guarda.poe('rec2', rec);
+  $('pergunta').hidden = true; const n = limita(10 - tombos * NOTA_TOMBO - (ok ? 0 : NOTA_ERRO), 0, 10), menos = v => `−${String(v).replace('.', ',')} na nota`, rec = guarda.le('rec3', {}), r = rec[atual], melhor = !r || tempo < r.t; rec[atual] = { t: melhor ? tempo : r.t, e: Math.max(pegas, r?.e || 0) }; guarda.poe('rec3', rec);
   const ult = atual === 2; $('fTitulo').textContent = ult ? 'Você chegou ao Ensino Médio!' : 'Passou de fase!'; $('fTexto').textContent = melhor && r ? 'Novo recorde de tempo!' : ult ? 'Agora começam as fases infinitas.' : 'Veja o seu boletim:';
   $('fBoletim').innerHTML = `<div><span>Estrelas</span><b>${pegas} de ${nEstrelas}</b></div><div><span>Tempo</span><b>${relogioTxt(tempo)}</b></div><div><span>Tombos</span><b>${tombos ? `${tombos} (${menos(tombos * NOTA_TOMBO)})` : 0}</b></div><div><span>${materia}</span><b>${ok ? `+${PREMIO_MOEDAS} moedas, +${PREMIO_XP} XP` : `Errou (${menos(NOTA_ERRO)})`}</b></div><div class="nota num"><span>Nota</span><span>${n.toFixed(1).replace('.', ',')}</span></div>`;
   if (ehMeu() && meu.nome) $('fTexto').textContent += ` Boa, ${meu.nome}!`; $('btProxima').textContent = 'Próxima fase'; $('fim').hidden = false; pintaFases();
@@ -5462,7 +5514,7 @@ let tUlt = '';
 function hud() { $('nEstrelas').textContent = `${pegas}/${nEstrelas}`; }
 function aviso(t, ms = 1700) { $('aviso').textContent = t; $('aviso').classList.add('on'); clearTimeout(avisoT); avisoT = setTimeout(() => $('aviso').classList.remove('on'), ms); }
 function mostra() { const j = estado === 'jogo'; $('inicio').hidden = estado !== 'inicio'; $('hud').hidden = !j; $('pular').hidden = !j; $('pausa').hidden = estado !== 'pausa'; $('fim').hidden = $('pergunta').hidden = true; if (!j) solta_(); }
-function comeca(i) { ligaSom(); if (i !== atual || estado !== 'inicio') carrega(i); else { relogio = tempo = 0; volta(); } guarda.poe('fase', i); estado = 'jogo'; mostra(); if (i || guarda.le('rec2', {})[0] || guarda.le('rec', {})[0]) aviso(`Fase ${i + 1}: ${fase(i).nome}`, 2000); else aviso(matchMedia('(pointer: coarse)').matches ? 'Arraste o dedo na esquerda para correr e toque em PULAR' : 'Setas para correr, espaço para pular', 3200); }
+function comeca(i) { ligaSom(); if (i !== atual || estado !== 'inicio') carrega(i); else { relogio = tempo = 0; volta(); } guarda.poe('fase', i); estado = 'jogo'; mostra(); if (i || guarda.le('rec3', {})[0] || guarda.le('rec', {})[0]) aviso(`Fase ${i + 1}: ${fase(i).nome}` + (i > 2 ? ` · dificuldade ${Math.round(dificil(i) * 10)}` : ''), 2200); else aviso(matchMedia('(pointer: coarse)').matches ? 'Arraste o dedo na esquerda para correr e toque em PULAR' : 'Setas para correr, espaço para pular', 3200); }
 function inicio() { estado = 'inicio'; mostra(); $('aviso').classList.remove('on'); carrega(atual); pintaFases(); }
 
 /* ===== CONTROLES ===== */
@@ -5470,7 +5522,8 @@ let dedoP = null, dedoC = null, px0 = 0, py0 = 0, cx = 0, cy = 0;
 function solta_() { dedoP = dedoC = null; entrada.x = entrada.y = 0; $('pau').hidden = true; for (const k in teclas) delete teclas[k]; }
 const tela = $('tela3d');
 tela.addEventListener('pointerdown', e => {
-  if (estado !== 'jogo') return; ligaSom(); try { tela.setPointerCapture(e.pointerId); } catch { /* ok */ }
+  if (estado !== 'jogo') return; ligaSom(); if (e.pointerType === 'touch' && e.isPrimary) larga(); // primeiro dedo na tela: o que ficou preso antes é solto
+  try { tela.setPointerCapture(e.pointerId); } catch { /* ok */ }
   if (e.pointerType !== 'mouse' && e.clientX < innerWidth * .5 && dedoP === null) { dedoP = e.pointerId; px0 = e.clientX; py0 = e.clientY; const p = $('pau'); p.hidden = false; p.style.left = px0 + 'px'; p.style.top = py0 + 'px'; p.firstElementChild.style.transform = ''; }
   else if (dedoC === null) { dedoC = e.pointerId; cx = e.clientX; cy = e.clientY; }
 });
@@ -5478,11 +5531,14 @@ tela.addEventListener('pointermove', e => {
   if (e.pointerId === dedoP) { let x = e.clientX - px0, y = e.clientY - py0, m = Math.hypot(x, y), M = 52; if (m > M) { x *= M / m; y *= M / m; } $('pau').firstElementChild.style.transform = `translate(${x}px,${y}px)`; const f = Math.min(1, m / M), k = f < .16 ? 0 : 1 / M; entrada.x = x * k; entrada.y = -y * k; }
   else if (e.pointerId === dedoC) { camYaw -= (e.clientX - cx) * .0065; camPitch = limita(camPitch + (e.clientY - cy) * .005, -.05, 1.1); cx = e.clientX; cy = e.clientY; maoT = 2.2; }
 });
-const larga = e => { if (e.pointerId === dedoP) { dedoP = null; entrada.x = entrada.y = 0; $('pau').hidden = true; } if (e.pointerId === dedoC) dedoC = null; };
-tela.addEventListener('pointerup', larga); tela.addEventListener('pointercancel', larga);
+function larga(e) { if (!e || e.pointerId === dedoP) { dedoP = null; entrada.x = entrada.y = 0; $('pau').hidden = true; } if (!e || e.pointerId === dedoC) dedoC = null; }
+// O "soltar" pode se perder (dedo sai da tela, aviso do celular, troca de janela). Aqui o boneco sempre para.
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, larga, true); tela.addEventListener('lostpointercapture', larga);
+for (const n of ['touchend', 'touchcancel']) addEventListener(n, e => { if (!e.touches.length) larga(); }, true);
+addEventListener('blur', () => { solta_(); }); addEventListener('pagehide', () => { solta_(); });
 const bp = $('pular'); bp.addEventListener('pointerdown', e => { e.preventDefault(); ligaSom(); entrada.pulo = .15; bp.classList.add('on'); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) bp.addEventListener(n, () => bp.classList.remove('on'));
 const eixo = () => { const t = (...k) => k.some(q => teclas[q]) ? 1 : 0; let x = t('ArrowRight', 'KeyD') - t('ArrowLeft', 'KeyA'), y = t('ArrowUp', 'KeyW') - t('ArrowDown', 'KeyS'); const m = Math.hypot(x, y) || 1; entrada.x = x / m; entrada.y = y / m; };
-addEventListener('keydown', e => { if (e.code === 'Escape' && estado === 'jogo') return pausa(); if (e.code === 'Escape' && estado === 'pausa') return segue(); if (estado !== 'jogo') return; if (e.code === 'Space') { if (!e.repeat) entrada.pulo = .15; e.preventDefault(); } if (/^Arrow|^Key[WASD]$/.test(e.code)) { teclas[e.code] = 1; e.preventDefault(); eixo(); } });
+addEventListener('keydown', e => { if (e.code === 'Escape' && estado === 'jogo') return pausa(); if (e.code === 'Escape' && estado === 'pausa') return segue(); if (estado !== 'jogo') return; if (e.metaKey || e.ctrlKey || e.altKey) return solta_(); if (e.code === 'Space') { if (!e.repeat) entrada.pulo = .15; e.preventDefault(); } if (/^Arrow|^Key[WASD]$/.test(e.code)) { teclas[e.code] = 1; e.preventDefault(); eixo(); } });
 addEventListener('keyup', e => { if (teclas[e.code]) { delete teclas[e.code]; eixo(); } });
 addEventListener('contextmenu', e => e.preventDefault());
 function pausa() { if (estado === 'jogo') { estado = 'pausa'; mostra(); } } function segue() { estado = 'jogo'; mostra(); }
@@ -5492,9 +5548,9 @@ $('btJogar').onclick = () => comeca(atual); $('btDeNovo').onclick = () => comeca
 const ico = () => $('btSom').innerHTML = `<svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path d="${mudo ? 'M16 9l6 6m0-6l-6 6' : 'M16.500 8.500a5 5 0 010 7M19 6a8.500 8.500 0 010 12'}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
 $('btSom').onclick = () => { mudo = !mudo; guarda.poe('mudo', mudo); ligaSom(); if (saida) saida.gain.value = mudo ? 0 : .5; ico(); };
 function pintaFases() {
-  const rec = guarda.le('rec2', {}), inf = atual > 2, r = i => rec[i] ? 'Recorde ' + relogioTxt(+rec[i].t || 0) : '';
+  const rec = guarda.le('rec3', {}), inf = atual > 2, r = i => rec[i] ? 'Recorde ' + relogioTxt(+rec[i].t || 0) : '';
   $('pFases').innerHTML = FASES.map((f, i) => `<button data-i="${i}" aria-pressed="${i === atual}">${f.nome}<span>${r(i) || f.nivel}</span></button>`).join('') + `<button data-i="${inf ? atual : maxF}" aria-pressed="${inf}">Infinito<span>Fase ${(inf ? atual : maxF) + 1}</span></button>`;
-  $('pInf').hidden = !inf; if (inf) { $('infNome').textContent = `Fase ${atual + 1}: ${fase(atual).nome}`; $('infRec').textContent = r(atual) || 'Ainda sem recorde'; $('infMenos').disabled = atual <= 3; $('infMais').disabled = atual >= maxF; }
+  $('pInf').hidden = !inf; if (inf) { $('infNome').textContent = `Fase ${atual + 1}: ${fase(atual).nome}`; $('infRec').textContent = `Dificuldade ${Math.round(dificil(atual) * 10)} de 10` + (r(atual) ? ' · ' + r(atual) : ''); $('infMenos').disabled = atual <= 3; $('infMais').disabled = atual >= maxF; }
 }
 const escolhe = i => { carrega(limita(i, 0, maxF)); guarda.poe('fase', atual); pintaFases(); };
 $('pFases').onclick = e => { const b = e.target.closest('button'); if (b) escolhe(+b.dataset.i); };
@@ -5577,7 +5633,8 @@ const guardaLoja = () => { guarda.poe('cofre', { moedas, xp }); guarda.poe('loja
 $('lSecoes').onclick = e => { const b = e.target.closest('button'); if (b) { secao = b.dataset.s; prova = null; mudaLoja(); } };
 $('lItens').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.l; if (loja.tem[secao].includes(k)) { prova = null; loja.usa[secao] = loja.usa[secao] === k ? '' : k; guardaLoja(); } else prova = prova?.[1] === k ? null : [secao, k]; mudaLoja(); };
 $('btCompra').onclick = () => { if (!prova) return; const [s, k] = prova, p = LOJA[s].itens[k][1]; if (moedas < p || loja.tem[s].includes(k)) return; moedas -= p; loja.tem[s].push(k); loja.usa[s] = k; prova = null; guardaLoja(); ligaSom(); som.salva(); pintaCofre(); mudaLoja(); };
-function abre(n) { aba = n; if (prova) { prova = null; mudaLoja(); } if (n === 'loja') pintaLoja(); for (const k of ['fases', 'visual', 'musicas', 'loja']) $('aba-' + k).hidden = k !== n; $('inicio').dataset.aba = n; }
+$('fCodigo').onsubmit = e => { e.preventDefault(); const c = $('cCodigo'), [t, g] = usaCodigo(c.value); $('cDiz').textContent = t; if (g) { c.value = ''; ligaSom(); som.salva(); pintaLoja(); } c.blur(); }; $('cCodigo').oninput = () => $('cDiz').textContent = '';
+function abre(n) { aba = n; if (prova) { prova = null; mudaLoja(); } if (n === 'loja') { pintaLoja(); $('cDiz').textContent = ''; $('cCodigo').value = ''; } for (const k of ['fases', 'visual', 'musicas', 'loja']) $('aba-' + k).hidden = k !== n; $('inicio').dataset.aba = n; }
 $('btCores').onclick = () => abre('visual'); $('btLoja').onclick = () => abre('loja'); $('btMusica').onclick = () => { ligaSom(); abre('musicas'); }; for (const b of document.querySelectorAll('.pronto')) b.onclick = () => abre('fases');
 
 /* ===== RODANDO ===== */
@@ -5612,7 +5669,7 @@ async function liga() {
   document.title = NOME; $('titulo').innerHTML = ''; $('titulo').append(NOME, document.createElement('br')); const s = document.createElement('small'); s.textContent = SUBTITULO; $('titulo').append(s);
   texturas(); fazBoneca(); fazMascote(); pintaLoja(); tamanho(); ico(); pintaFases(); pintaCores(); pintaMusicas(); pintaCofre(); carrega(atual); requestAnimationFrame(laco);
 }
-if (location.hash === '#teste') window.__jogo = { confereFala, perguntas: PERGUNTAS, contaNova, voa, get atalhos() { return atalhos; }, get moedas() { return moedas; }, P, entrada, fisica, carrega, comeca, get e() { return { estado, trilha, solidos, perigos, longeI, tombos, pegas, nEstrelas, tempo, relogio, chegada, salvo, camYaw }; }, info: render.info, desenha, local, set est(v) { estado = v; } };
+if (location.hash === '#teste') window.__jogo = { confereFala, resumo, dificil, CODIGOS, perguntas: PERGUNTAS, contaNova, voa, get atalhos() { return atalhos; }, get moedas() { return moedas; }, P, entrada, fisica, carrega, comeca, get e() { return { estado, trilha, solidos, perigos, longeI, tombos, pegas, nEstrelas, tempo, relogio, chegada, salvo, camYaw }; }, info: render.info, desenha, local, set est(v) { estado = v; } };
 liga();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { /* só funciona com o jogo hospedado */ });
 }
