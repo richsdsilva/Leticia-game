@@ -133,6 +133,12 @@ body[data-robo="1"] #fala{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 22
 
 /* Girar o boneco */
 #gira{position:fixed;transform:translateX(-50%);pointer-events:none;display:flex;justify-content:space-between;align-items:center;z-index:1}#gira[hidden],#giraTxt[hidden]{display:none}#gira button{pointer-events:auto;touch-action:none;width:48px;height:48px;min-height:0;padding:0;border-radius:50%;background:#fffdf6;box-shadow:0 4px 0 #1b255933}#gira button:active{transform:translateY(3px)}#gira svg{width:26px;height:26px;fill:var(--tinta);display:block;margin:auto}#giraTxt{position:absolute;left:50%;bottom:0;transform:translateX(-50%);background:var(--tinta);color:#fff;border-radius:12px;padding:3px 12px;font-size:15px;white-space:nowrap}
+
+/* Palco da vitória: a caixa vai para o canto e a dança aparece */
+body[data-palco="1"] :is(#fim,#podio){background:none;align-items:flex-end}body[data-palco="1"] :is(#fim,#podio) .caixa{max-height:62%;padding:14px 18px;gap:8px;box-shadow:0 6px 0 #1b255933}body[data-palco="1"] .caixa h2{font-size:27px}body[data-palco="1"] .podio{max-height:24vh}body[data-palco="1"] .boletim div{padding-top:2px;padding-bottom:2px}
+@media(orientation:landscape){body[data-palco="1"] :is(#fim,#podio){align-items:center;justify-content:flex-end}body[data-palco="1"] :is(#fim,#podio) .caixa{max-height:100%;width:min(400px,48vw)}body[data-palco="1"] .podio{max-height:44vh}}
+@media(orientation:landscape) and (max-height:520px){body[data-palco="1"] :is(#fim,#podio) .caixa{padding:9px 14px;gap:5px}body[data-palco="1"] .caixa h2{font-size:22px}}
+body[data-palco="1"] :is(#hud,#toque){display:none!important}
 </style></head><body>
 <canvas id="tela3d" aria-label="Jogo 3D de parkour"></canvas>
 <div id="hud" class="tela" hidden>
@@ -5481,6 +5487,7 @@ const camP = new T.Vector3(), olho = new T.Vector3();
 const entrada = { x: 0, y: 0, pulo: 0, segura: false }, teclas = {};
 
 function descarta() { // libera a memória do celular antes de montar outra fase
+  if (palcoA) { for (const o of palcoA.extra) o.removeFromParent(); palcoA = null; boneca.visible = mascote.visible = true; document.body.dataset.palco = ''; }
   if (!cena) return; cena.remove(boneca, mascote); cena.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh || o.isLight) o.dispose(); for (const m of o.material ? [].concat(o.material) : []) { m.map?.dispose(); m.dispose(); } }); for (const k in geos) delete geos[k];
 }
 function carrega(i) {
@@ -5651,7 +5658,7 @@ function boletim(materia, ok) {
   $('pergunta').hidden = true; const conta = t => limita(10 - t * NOTA_TOMBO - (ok ? 0 : NOTA_ERRO), 0, 10), fica = conta(tombos - tombosPagos) < NOTA_MINIMA, n = fezRecup && !fica ? Math.max(NOTA_MINIMA, conta(tombos)) : conta(tombos), menos = v => `−${String(v).replace('.', ',')} na nota`, rec = guarda.le('rec3', {}), r = rec[atual], melhor = !r || tempo < r.t; rec[atual] = { t: melhor ? tempo : r.t, e: Math.max(pegas, r?.e || 0) }; guarda.poe('rec3', rec);
   $('btDeNovo').hidden = false; $('btSair2').textContent = 'Início'; if (!fica) passou(); const ult = atual === 2; $('fTitulo').textContent = fica ? 'Ficou de recuperação' : ult ? 'Você chegou ao Ensino Médio!' : 'Passou de fase!'; $('fTexto').textContent = fica ? `A nota ficou abaixo de ${NOTA_MINIMA}. Faça a recuperação para passar de fase.` : melhor && r ? 'Novo recorde de tempo!' : ult ? 'Agora começam as fases infinitas.' : 'Veja o seu boletim:';
   $('fBoletim').innerHTML = `<div><span>Estrelas</span><b>${pegas} de ${nEstrelas}</b></div><div><span>Tempo</span><b>${relogioTxt(tempo)}</b></div><div><span>Tombos</span><b>${tombos ? `${tombos} (${menos(tombos * NOTA_TOMBO)})` : 0}</b></div><div><span>${materia}</span><b>${ok ? `+${PREMIO_MOEDAS} moedas, +${PREMIO_XP} XP` : `Errou (${menos(NOTA_ERRO)})`}</b></div>${fezRecup ? '<div><span>Recuperação</span><b>Feita na fase</b></div>' : ''}<div class="nota num"><span>Nota</span><span>${n.toFixed(1).replace('.', ',')}</span></div>`;
-  if (ehMeu() && meu.nome && !fica) $('fTexto').textContent += ` Boa, ${meu.nome}!`; $('btProxima').textContent = fica ? 'Fazer recuperação' : 'Próxima fase'; $('btProxima').onclick = fica ? () => ofereceRecup('nota') : () => comeca(atual + 1); $('fim').hidden = false; pintaFases();
+  if (ehMeu() && meu.nome && !fica) $('fTexto').textContent += ` Boa, ${meu.nome}!`; $('btProxima').textContent = fica ? 'Fazer recuperação' : 'Próxima fase'; $('btProxima').onclick = fica ? () => ofereceRecup('nota') : () => comeca(atual + 1); $('fim').hidden = false; pintaFases(); if (!fica) palcoSozinha();
 }
 /* ===== AULINHA ANTES DA RECUPERAÇÃO =====
    Um vídeo só, de 40 segundos, feito de um desenho por matéria (40 segundos divididos por todas). texto = legenda (e o que a voz fala). desenha(c, s) pinta a cena; s = segundos. A tela tem 640 x 360. */
@@ -6511,7 +6518,7 @@ function fimMini(venceu) {
     if (estado !== 'fim' || mini !== m) return; $('aviso').classList.remove('on'); const subiu = venceu && premia(), ex = m.extra?.(), ef = m.k === 'Educação Física';
     $('fTitulo').textContent = venceu ? acaso(['Você venceu!', 'Mandou bem!', 'Arrasou!']) : 'Foi quase!'; $('fTexto').textContent = venceu ? (subiu ? `Você subiu para o nível ${nivel()} de estudante!` : `O nível ${m.n + 2} de ${ef ? ESPORTES[esporte.e].nome : m.k} está aberto.`) : 'Acabaram as vidas. Tente de novo, você já sabe mais do que antes!';
     $('fBoletim').innerHTML = `<div><span>Jogo</span><b>${ef ? ESPORTES[esporte.e].nome : JOGOS[m.k].nome}, nível ${m.n + 1}</b></div><div><span>${ef ? (m.alvo === 3 ? 'Gols' : 'Pontos') : 'Acertos'}</span><b>${m.certos} de ${m.alvo}</b></div>${ex ? `<div><span>${ex[0]}</span><b>${ex[1]}</b></div>` : ''}<div><span>Vidas que sobraram</span><b>${vidas}</b></div><div><span>Prêmio</span><b>${venceu ? `+${PREMIO_MOEDAS} moedas, +${PREMIO_XP} XP` : 'Só para quem vence'}</b></div>`;
-    $('btProxima').textContent = venceu ? 'Próximo nível' : 'Tentar de novo'; $('btProxima').onclick = () => comecaMini(m.k, venceu ? m.n + 1 : m.n); $('btDeNovo').hidden = !venceu; $('btSair2').textContent = 'Outra matéria'; $('fim').hidden = false;
+    $('btProxima').textContent = venceu ? 'Próximo nível' : 'Tentar de novo'; $('btProxima').onclick = () => comecaMini(m.k, venceu ? m.n + 1 : m.n); $('btDeNovo').hidden = !venceu; $('btSair2').textContent = 'Outra matéria'; $('fim').hidden = false; if (venceu) palcoSozinha();
   }, 1900);
 }
 const hudMini = () => { $('nEstrelas').textContent = mini.gols ? mini.gols.join(' × ') : `${mini.certos}/${mini.alvo}`; };
@@ -6780,7 +6787,7 @@ function podioSala(L, g) {
   const S = sala; if (!S.jogo) { S.cheio = null; pintaSala(); if (aba === 'mini') pintaMini(); return; } const ef = S.times, nossos = ef && L.find(q => q.id === S.eu), ganhou = ef && g && nossos && g.v === nossos.time; const nomeE = ef ? ESPORTES[esporte.e].nome : ''; estado = 'fim'; if (mini) mini.ok = ef ? ganhou : S.terminou === 1; mostra(); if (!$('chat').hidden) pintaChat(); const j = limpaJogoSala(); if (ganhou) { premia(); som.fim(); }
   const eu = L.find(q => q.id === S.eu); $('oTitulo').textContent = !eu ? 'Pódio' : ef ? (g?.v < 0 ? 'Empate!' : ganhou ? 'Seu time venceu!' : 'O outro time venceu!') : eu.lugar === 1 ? 'Você ganhou!' : `Você ficou em ${eu.lugar}º lugar`; $('oTexto').textContent = ef ? `${nomeE}: ${g?.txt || ''}` : eu && S.terminou === 1 ? `Prêmio por terminar: +${PREMIO_MOEDAS} moedas, +${PREMIO_XP} XP` : 'Quem termina o jogo ganha moedas e XP.'; if (ef && ganhou) $('oTexto').textContent += `. +${PREMIO_MOEDAS} moedas, +${PREMIO_XP} XP`;
   const c = $('oLista'); c.innerHTML = ''; for (const q of L) c.append(linhaP(`${q.lugar}º`, q.nome, q.id, ef ? `${q.c} ${esporteP(j.e, q.c)}` : q.f === 1 ? `Terminou em ${relogioTxt(Math.max(0, q.t / 1000 - 3))}` : j.j ? `${q.c} ${q.c === 1 ? 'acerto' : 'acertos'}` : `${q.c}% do caminho`, [q.id === S.eu ? 'eu' : '', q.lugar < 4 ? 'm' + q.lugar : ''].join(' ')));
-  $('btOutro').hidden = false; $('podio').hidden = false; pintaSala();
+  $('btOutro').hidden = false; $('podio').hidden = false; pintaSala(); if (eu?.lugar === 1 && !ef) som.fim(); palcoSala(L, ef, g?.v);
 }
 const esporteP = (e, n) => /futebol|handebol/.test(e) ? (n === 1 ? 'gol' : 'gols') : n === 1 ? 'ponto' : 'pontos';
 function acabouSala(t) { if (!sala?.jogo) { if (sala) { sala.cheio = null; pintaSala(); } return; } limpaJogoSala(); voltaSala(); aviso(t, 3500); }
@@ -6824,6 +6831,57 @@ function finalSala(gols, venc) { // venc: 0 = nosso time, 1 = o outro, -1 = empa
   const S = sala, H = S.times.H, L = H.map(h => ({ h, pts: h.a?.pts || 0 })).sort((a, b) => (venc < 0 ? 0 : (b.h.time === venc) - (a.h.time === venc)) || b.pts - a.pts); let lugar = 0; const F = L.map((q, i) => { if (!i || q.pts !== L[i - 1].pts || (venc >= 0 && q.h.time !== L[i - 1].h.time)) lugar = i + 1; return [q.h.id, q.h.gt, q.pts, lugar]; });
   manda({ k: 'final', L: F, g: { v: venc < 0 ? -1 : venc ? 1 - S.times.gl : S.times.gl, txt: `${PAISES[S.times.nos].nome} ${gols[0]} × ${gols[1]} ${PAISES[S.times.eles].nome}` } });
 }
+
+/* ===== PALCO DA VITÓRIA =====
+   No fim, quem ficou em primeiro dança em cima do pódio e os outros batem palma. Jogando sozinha, é só a dança.
+   lista: [{ eu, v (visual do amigo), nome, id, lugar, uni }], na ordem do pódio. Os passos são nossos, com nomes de coisas da escola. */
+let palcoA = null;
+const METAIS = { 1: ['#ffc21a', '#fff0a0', '#e8413f'], 2: ['#c3ccdc', '#ffffff', '#2f7bff'], 3: ['#c8793f', '#f0b07c', '#25a86f'] }; // ouro, prata e bronze: metal, brilho e fita
+function medalha(corpo, n) {
+  const [cor, luz_c, fita] = METAIS[n], g = new T.Group(); corpo.add(g); for (const s of [-1, 1]) { const f = caixa(g, .07, .4, .03, mat(fita), s * .095, .98, -.215, .01); f.rotation.z = s * -.42; } const d = cil(g, .16, .16, .06, mat(cor), 0, .74, -.245, 22); d.rotation.x = PI / 2; const e = cil(g, .11, .11, .07, mat(luz_c), 0, .74, -.25, 22); e.rotation.x = PI / 2; const c = cil(g, .085, .085, .08, mat(cor), 0, .74, -.252, 22); c.rotation.x = PI / 2; return g;
+}
+function trofeu(braco) { // fica na mão que ele levanta
+  const g = new T.Group(), o = mat('#ffc21a'), cl = mat('#ffe27a'); g.position.set(0, -.5, 0); braco.add(g); const k = new T.Group(); k.scale.setScalar(1.15); g.add(k); caixa(k, .3, .12, .3, mat('#5b3a24'), 0, .04, 0, .03); cil(k, .05, .09, .16, o, 0, .17, 0); cil(k, .24, .1, .34, o, 0, .41, 0, 20); cil(k, .26, .26, .05, cl, 0, .59, 0, 20); for (const s of [-1, 1]) poe(k, geo('alca', () => new T.TorusGeometry(.1, .028, 8, 18)), o, s * .25, .45, 0); poe(k, geo('estr', () => new T.SphereGeometry(.07, 5, 4)), cl, 0, .42, -.2); return g;
+}
+function montaPalco(lista, times) {
+  const visor = [...lista]; descarta(); cena = new T.Scene(); semente = 5; solidos = []; perigos = []; estrelas = []; atalhos = []; livrosBase = []; chegada = null; P.voo = null; cena.background = new T.Color('#b3263f'); cena.fog = new T.Fog('#b3263f', 30, 80); luzes('#ffffff', '#c98b52', 2.2, '#fff2d8', 2.2);
+  const g = new T.Group(); cena.add(g); const chao = poe(g, new T.PlaneGeometry(60, 30), new T.MeshLambertMaterial({ map: azulejo('#d99a5b', '#e3aa6c', 60, 30, 3) }), 0, 0, 4, false); chao.rotation.x = -PI / 2; chao.receiveShadow = true;
+  for (let i = -24; i <= 24; i++) { const c = cil(g, .62, .62, 11, mat(i % 2 ? '#d9304f' : '#ef4a66'), i * 1.02, 5.5, -4.6, 10); c.receiveShadow = true; } caixa(g, 50, 1.3, .8, mat('#ffc928'), 0, 9.6, -4.1, .3);
+  for (let i = 0; i < 11; i++) { const b = poe(g, geo('bandp', () => new T.ConeGeometry(.42, .8, 3)), mat(['#ffc928', '#2f9bff', '#35c26b', '#ff8fb8'][i % 4]), (i - 5) * 1.5, 6.5 - Math.sin(i / 10 * PI) * .8, -3.6); b.rotation.x = PI; }
+  const A = [], lugar_ = (q, x, z, y, danca) => A.push({ q, x, z, y, danca }), degrau = (x, h, w, cor, n) => { caixa(g, w, h, 1.7, mat(cor), x, h / 2, 0, .1); if (n) letreiro(g, Math.min(.9, h * .82), Math.min(.9, h * .82), x, h * .5, .88).escreve(n, '#1b2559'); };
+  const T_ = lista.length, melhor = lista.filter(q => q.lugar === 1), resto = lista.filter(q => q.lugar !== 1); let larg;
+  if (T_ < 2) { degrau(0, 1.1, 2, '#ffc928', '1'); lugar_(lista[0], 0, 0, 1.1, true); larg = 3.4; }
+  else {
+    const n1 = melhor.length, w1 = Math.max(1.8, n1 * 1.25 + .5); degrau(0, 1.3, w1, '#ffc928', '1'); melhor.forEach((q, i) => lugar_(q, (i - (n1 - 1) / 2) * 1.25, 0, 1.3, true)); larg = w1 + 1;
+    const chaoG = []; let dir = 0; for (const q of resto) if (!times && q.lugar < 4 && dir < 2) { const s = dir++ ? 1 : -1, h = q.lugar === 2 ? .85 : .5, x = s * (w1 / 2 + .85); degrau(x, h, 1.6, q.lugar === 2 ? '#c9d3ea' : '#e0935a', String(q.lugar)); lugar_(q, x, 0, h); larg = Math.max(larg, w1 + 3.6); } else chaoG.push(q);
+    chaoG.forEach((q, i) => { const s = i % 2 ? 1 : -1, k = i >> 1, base = dir ? w1 / 2 + 2.3 : w1 / 2 + .9, x = s * (base + k % 2 * 1.15), z = .7 + (k > 1 ? 1.5 : 0) + k % 2 * .3; lugar_(q, x, z, 0); larg = Math.max(larg, 2 * Math.abs(x) + 2.4); });
+  }
+  junta(g); salvo = { i: 1, bx: 0, by: 0, bz: 0, yaw: 0, hx: 1, hz: 1, x: 0, z: 0 }; trilha = [salvo]; longeI = 0; boneca.scale.setScalar(1); boneca.rotation.set(0, 0, 0); fechaCena(); volta(); boneca.visible = visor.some(q => q.eu); mascote.visible = mascote.visible && T_ < 2;
+  for (const a of A) { const sm = new T.Mesh(sombraP.geometry, sombraP.material); sm.rotation.x = -PI / 2; sm.position.set(a.x, a.y + .02, a.z); cena.add(sm); if (a.q.eu) { a.g = boneca; a.B = null; Object.assign(P, { x: a.x, y: a.y, z: a.z }); } else { const b = bonecoDe(a.q.v, a.q.uni); Object.assign(a, { g: b.g, B: b.B, rabo: 0 }); cena.add(b.g); } for (const o of a.B ? [a.B.corpo, ...a.B.br, ...a.B.pe] : [B.corpo, ...B.br, ...B.pe]) o.rotation.set(0, 0, 0); if (T_ > 1) { const e = new T.Group(); e.position.set(a.x, a.y, a.z); cena.add(e); etiqueta(e, a.q.nome, corJ(a.q.id), a.danca ? 2.75 : 2.3, .4); } }
+  const extra = []; for (const a of A) { const b = a.B || B, n = times ? (a.danca ? 1 : 2) : a.q.lugar; if (T_ > 1 && n < 4) { extra.push(medalha(b.corpo, n)); if (n === 1 && (!times || a.q === melhor[0])) extra.push(a.taca = trofeu(b.br[1])); } }
+  sombraP.visible = false; palcoA = { A, extra, larg, t: 0, batida: -1, alto: T_ < 2 ? 4 : 4.6 }; document.body.dataset.palco = 1;
+}
+/* Os quatro passos, um a cada 2 segundos. b = peças do boneco, g = o boneco inteiro */
+function passoDanca(b, g, a, t) {
+  const c = t * PI * 2, k = Math.floor(t / 2) % 4, u = t % 2 / 2, s = Math.sin(c), [e, d] = b.br, [p, q] = b.pe; let y = 0, ry = PI, rz = 0; b.corpo.rotation.x = 0;
+  if (k === 0) { y = Math.abs(s) * .12; e.rotation.set(0, 0, -.4 - (s > 0 ? 2.3 : 0) * Math.abs(s)); d.rotation.set(0, 0, .4 + (s < 0 ? 2.3 : 0) * Math.abs(s)); p.rotation.set(Math.max(0, s) * .7, 0, 0); q.rotation.set(Math.max(0, -s) * .7, 0, 0); ry += s * .25; } // apontador: um braço de cada vez
+  else if (k === 1) { const v = u * u * (3 - 2 * u); ry += calmo ? 0 : v * PI * 4; y = Math.abs(Math.sin(c * 2)) * .06; e.rotation.set(0, 0, -1.55); d.rotation.set(0, 0, 1.55); p.rotation.set(s * .3, 0, 0); q.rotation.set(-s * .3, 0, 0); } // compasso: gira com os braços abertos
+  else if (k === 2) { rz = s * .16; y = .02; e.rotation.set(0, 0, -2.5 - s * .5); d.rotation.set(0, 0, 2.5 - s * .5); p.rotation.set(0, 0, -.12); q.rotation.set(0, 0, .12); } // borracha: apaga o quadro de um lado para o outro
+  else { const j = Math.abs(s); y = j * (calmo ? .1 : .5); e.rotation.set(0, 0, -.3 - j * 2.2); d.rotation.set(0, 0, .3 + j * 2.2); p.rotation.set(0, 0, -j * .55); q.rotation.set(0, 0, j * .55); } // sinal do recreio: pulo de estrela
+  if (a.taca) { if (k !== 1) d.rotation.z = Math.max(d.rotation.z, 2.1); a.taca.rotation.z = -d.rotation.z; } // o troféu fica sempre em pé e no alto
+  g.position.set(a.x, a.y + y * (a.alt || 1), a.z); g.rotation.set(0, ry, rz);
+}
+function passoPalma(b, g, a, t, i) { const u = Math.sin((t * 2 + i * .07) * PI * 2), v = .5 + .5 * u, [e, d] = b.br; e.rotation.set(1.5, 0, .12 + v * .42); d.rotation.set(1.5, 0, -.12 - v * .42); for (const p of b.pe) p.rotation.set(0, 0, 0); b.corpo.rotation.x = 0; g.position.set(a.x, a.y + Math.max(0, Math.sin(t * PI * 2 + i)) * .05, a.z); g.rotation.set(0, PI + Math.atan2(-a.x, 9) * .9, 0); }
+function desenhaPalco(dt, t) {
+  const Z = palcoA; Z.t += dt; Z.A.forEach((a, i) => { const f = b => { anima(dt, 0, 0, true, t); if (a.danca) passoDanca(b, a.g, a, Z.t); else passoPalma(b, a.g, a, Z.t, i); }; if (a.B) comB(a, () => f(a.B)); else f(B); });
+  if (!Z.A.some(a => a.q.eu)) boneca.position.y = -40;
+  const n = Math.floor(Z.t * 4); if (n !== Z.batida) { Z.batida = n; const w = n % 8; if (Z.t < 24) { if (w % 4 === 0) nota(130, .16, 'sine', .3, 0, 55); nota([523, 0, 659, 784, 0, 659, 880, 784][w] || 1, .13, 'triangle', [523, 0, 659, 784, 0, 659, 880, 784][w] ? .09 : 0); if (w % 2 === 0 && Z.A.some(a => !a.danca) && ac && !mudo) chia(.05, .16, 0, 1800); } if (n % 5 === 0) solta(9, (Math.random() - .5) * Z.larg, 4.4, .6, ['#ff5d73', '#ffc928', '#2f9bff', '#35c26b', '#fff'], 2.4, 1.7, .2); }
+  const o = [$('fim'), $('podio')].find(q => !q.hidden), f = o?.firstElementChild.getBoundingClientRect(), W = innerWidth, H = innerHeight, deita = f && W > H, x1 = deita ? f.left - 8 : W, y0 = deita ? 8 : 12, y1 = f && !deita ? f.top - 8 : H - 10, tan = Math.tan(cam.fov * PI / 360), d = Math.max(Z.alto / (2 * tan) / Math.max(.15, (y1 - y0) / H), Z.larg / (2 * tan * cam.aspect) / Math.max(.2, x1 / W)) + 1;
+  cam.setViewOffset(W, H, W / 2 - x1 / 2, H / 2 - (y0 + y1) / 2, W, H); cam.position.set(0, 2.5, d); cam.lookAt(0, Z.alto / 2 - .15, 0);
+}
+const palcoSozinha = () => montaPalco([{ eu: 1, lugar: 1, nome: apelido(), id: 0 }]);
+function palcoSala(L, times, venceu) { // nos esportes, o time que venceu sobe inteiro e dança
+  const S = sala, gente = L.map(q => ({ ...q, lugar: times && venceu >= 0 ? (q.time === venceu ? 1 : 9) : q.lugar, eu: q.id === S.eu ? 1 : 0, v: S.gente.find(g => g.id === q.id)?.v, uni: times?.H.find(h => h.id === q.id)?.uni })).filter(q => q.eu || q.v); if (gente.length) montaPalco(gente, times && venceu >= 0); }
 /* ===== RODANDO ===== */
 let ant = 0, sobra = 0, lento = 0, quadros = 0; const PASSO = 1 / 60;
 function desenha(dt) {
@@ -6834,7 +6892,7 @@ function desenha(dt) {
     const y0 = deita ? H * .14 : h.bottom + 8, y1 = deita ? H * .95 : f.top - 10, mx = deita ? (f.left > W * .5 ? (fazendo ? Math.min((h.right + f.left) / 2, f.left - 108) : (h.right + f.left) / 2) : W * .7) : W > 700 ? W * .5 : W / 2, d = limita(1.18 / (Math.tan(cam.fov * PI / 360) * Math.max(.2, (y1 - y0) / H)), 3, 9);
     const onde = fazendo ? `${Math.round(mx)},${Math.round(y0)},${Math.round(y1 - y0)}` : ''; if (onde !== ondeG) { ondeG = onde; const g = $('gira'); g.hidden = !fazendo; g.style.left = mx + 'px'; g.style.top = y0 + 'px'; g.style.height = y1 - y0 + 'px'; g.style.width = (deita ? 196 : limita((y1 - y0) * .95, 190, 380)) + 'px'; }
     cam.setViewOffset(W, H, W / 2 - mx, H / 2 - (y0 + y1) / 2, W, H); cam.position.set(P.x + Math.sin(.18) * d, P.y + 1.5, P.z + Math.cos(.18) * d); cam.lookAt(P.x, P.y + .95, P.z);
-  } else { if (cam.view?.enabled) cam.clearViewOffset(); boneca.position.set(P.x, P.y, P.z); boneca.rotation.y = P.yaw; anima(dt, estado === 'fim' ? 0 : mini?.vel ?? v, P.vy, !!P.chao || P.coiote > .05 || estado === 'fim', t); if (estado === 'fim' && !(mini && !mini.ok)) { B.br[0].rotation.z = -2.6; B.br[1].rotation.z = 2.6; } posCam(dt); }
+  } else if (palcoA) desenhaPalco(dt, t); else { if (cam.view?.enabled) cam.clearViewOffset(); boneca.position.set(P.x, P.y, P.z); boneca.rotation.y = P.yaw; anima(dt, estado === 'fim' ? 0 : mini?.vel ?? v, P.vy, !!P.chao || P.coiote > .05 || estado === 'fim', t); if (estado === 'fim' && !(mini && !mini.ok)) { B.br[0].rotation.z = -2.6; B.br[1].rotation.z = 2.6; } posCam(dt); }
   animaLoja(dt, t);
   boneca.visible = !(P.livre > 0 && P.tonto === 0 && tempo > 1.2 && estado === 'jogo' && Math.sin(t * 40) > .5);
   let sy = -1e9; for (const o of solidos) if (o.ativo && o.y <= P.y + .3 && o.y > sy && (!o.dentro || o.dentro(P.x, P.z))) { const [lx, lz] = local(o, P.x, P.z); if (Math.abs(lx) < o.hx + .15 && Math.abs(lz) < o.hz + .15) sy = o.y; }
@@ -6857,7 +6915,7 @@ async function liga() {
   document.title = NOME; $('titulo').innerHTML = ''; $('titulo').append(NOME, document.createElement('br')); const s = document.createElement('small'); s.textContent = SUBTITULO; $('titulo').append(s);
   texturas(); fazBoneca(); fazMascote(); pintaLoja(); tamanho(); ico(); pintaFases(); pintaCores(); pintaMusicas(); pintaCofre(); pintaConta(); let entrou = false; try { entrou = sessionStorage.getItem('lp-entrou'); sessionStorage.removeItem('lp-entrou'); } catch { /* ok */ } if (!contas.length) { bonecoN = Math.min(visual.boneco, BONECOS.length - 1); $('cNome').value = meu.nome || ''; pintaConta(); } abre(contas.length === 1 || entrou ? 'materias' : 'conta'); requestAnimationFrame(laco);
 }
-if (location.hash === '#teste') window.__jogo = { get sala() { return sala; }, entraSala, saiSala, manda, laco_: () => laco(performance.now()), get mini() { return mini; }, comecaMini, passoMini, abre, set vidas(v) { vidas = v; }, esporte, JOGOS, PAISES, PALAVRAS, EXPERIENCIAS, B, set materia(k) { materia_ = k; }, confereFala, resumo, dificil, CODIGOS, perguntas: PERGUNTAS, contaNova, voa, get atalhos() { return atalhos; }, get moedas() { return moedas; }, get vidas() { return vidas; }, get maxF() { return maxF; }, boletim, set tombos(v) { tombos = v; }, P, entrada, fisica, carrega, comeca, get e() { return { estado, trilha, solidos, perigos, longeI, tombos, pegas, nEstrelas, tempo, relogio, chegada, salvo, camYaw }; }, info: render.info, render, boneca, get cam() { return cam; }, desenha, local, set est(v) { estado = v; } };
+if (location.hash === '#teste') window.__jogo = { get sala() { return sala; }, entraSala, saiSala, manda, laco_: () => laco(performance.now()), get mini() { return mini; }, comecaMini, passoMini, fimMini, abre, set vidas(v) { vidas = v; }, esporte, JOGOS, PAISES, PALAVRAS, EXPERIENCIAS, B, set materia(k) { materia_ = k; }, confereFala, resumo, dificil, CODIGOS, perguntas: PERGUNTAS, contaNova, voa, get atalhos() { return atalhos; }, get moedas() { return moedas; }, get vidas() { return vidas; }, get maxF() { return maxF; }, boletim, set tombos(v) { tombos = v; }, P, entrada, fisica, carrega, comeca, get e() { return { estado, trilha, solidos, perigos, longeI, tombos, pegas, nEstrelas, tempo, relogio, chegada, salvo, camYaw }; }, info: render.info, render, boneca, get cam() { return cam; }, desenha, local, set est(v) { estado = v; } };
 liga();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { // jogo guardado no aparelho: avisa uma vez que já dá para jogar sem internet
   navigator.storage?.persist?.().catch(() => { /* ok */ }); if (!leGeral('semrede', 0)) setTimeout(() => { if (estado !== 'inicio') return; guardaGeral('semrede', 1); aviso('Pronto! Agora o jogo abre até sem internet.', 5000); }, 1500);
