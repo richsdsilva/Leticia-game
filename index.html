@@ -84,10 +84,12 @@ svg{display:block;width:24px;height:24px;fill:currentColor}
 
 #fCodigo .linha button{flex:none;padding:6px 18px}#cDiz{text-align:center;margin-top:6px}#cDiz:empty{display:none}#cCodigo{text-transform:uppercase}#cCodigo::placeholder{text-transform:none}
 @media(max-height:520px) and (orientation:landscape){#fCodigo input,#fCodigo button{min-height:36px;padding-top:2px;padding-bottom:2px}#aba-loja .grande{min-height:42px}#aba-loja .fases{gap:6px}#cDiz{margin-top:2px}}
+#nVidas svg{color:#ff3b57;margin:0 1px}#nVidas svg.foi{color:#c9d3ea}
+@media(max-width:480px){#aviso{top:calc(max(16px,env(safe-area-inset-top)) + 96px)}}
 </style></head><body>
 <canvas id="tela3d" aria-label="Jogo 3D de parkour"></canvas>
 <div id="hud" class="tela" hidden>
-  <div class="placar num"><span><svg viewBox="0 0 24 24"><path d="M12 1.6l3.2 6.7 7.3 1-5.3 5.1 1.3 7.3L12 18.200l-6.500 3.500 1.300-7.300L1.500 9.300l7.300-1z"/></svg><b id="nEstrelas">0</b></span><span id="nTempo">0:00</span></div>
+  <div class="placar num"><span><svg viewBox="0 0 24 24"><path d="M12 1.6l3.2 6.7 7.3 1-5.3 5.1 1.3 7.3L12 18.200l-6.500 3.500 1.300-7.300L1.500 9.300l7.300-1z"/></svg><b id="nEstrelas">0</b></span><span id="nTempo">0:00</span><span id="nVidas" role="img"></span></div>
   <div class="bt"><button id="btSom" aria-label="Ligar ou desligar o som"></button><button id="btPausa" aria-label="Pausar"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
   <div id="avanco"><i></i></div>
   <div id="pau" hidden><i></i></div>
@@ -4495,6 +4497,7 @@ void main() {
 const NOME = 'Parkour na Escola';
 const SUBTITULO = 'Rumo ao Ensino Médio';
 const PREMIO_MOEDAS = 30, PREMIO_XP = 25, XP_POR_NIVEL = 100; // prêmio de quem acerta a pergunta
+const VIDAS = 3; // quedas que a pessoa aguenta antes de a fase voltar do início
 const NOTA_TOMBO = .5, NOTA_ERRO = 1; // a nota começa em 10: quanto baixa a cada tombo e na resposta errada
 // Códigos que dão moedas, uma vez por aparelho: [resumo do código, moedas]. O resumo é feito com resumo('CODIGO').
 const CODIGOS = [['qr0v51zrmeqg', 100]];
@@ -4972,10 +4975,10 @@ function voa(a) {
   const b = a.alvo, dx = b.bx - P.x, dz = b.bz - P.z, D = Math.hypot(dx, dz); som.mola(); P.voo = { a, x: P.x, y: P.y, z: P.z, t: 0, dur: Math.max(2, D / 22), rumo: Math.atan2(-dx, -dz) }; P.chao = null; P.tonto = 0; aviao.visible = true; aviso('Você achou um segredo!', 2200);
 }
 function passoVoo(dt) {
-  const v = P.voo, b = v.a.alvo; v.t += dt; const u = Math.min(1, v.t / v.dur), q = u * u * (3 - 2 * u); P.x = v.x + (b.bx - v.x) * q; P.z = v.z + (b.bz - v.z) * q; P.y = v.y + (b.by + .02 - v.y) * q + Math.sin(q * PI) * 9 + Math.min(1, u * 9, (1 - u) * 9) * .5;
+  const v = P.voo, b = v.a.alvo; v.t += dt; entrada.pulo = 0; P.coiote = 0; /* voando, o pulo não faz nada */ const u = Math.min(1, v.t / v.dur), q = u * u * (3 - 2 * u); P.x = v.x + (b.bx - v.x) * q; P.z = v.z + (b.bz - v.z) * q; P.y = v.y + (b.by + .02 - v.y) * q + Math.sin(q * PI) * 9 + Math.min(1, u * 9, (1 - u) * 9) * .5;
   P.vx = P.vz = P.vy = 0; P.yaw += giro(v.rumo - P.yaw) * Math.min(1, dt * 8); camYaw += giro(v.rumo - camYaw) * Math.min(1, dt * 3); aviao.position.set(P.x, P.y - .05, P.z); aviao.rotation.set(Math.cos(q * PI) * .3, P.yaw, 0, 'YXZ');
   if (Math.random() < .5) solta(1, P.x, P.y, P.z, ['#fff', '#bfe0f5'], .6, .7, .14);
-  if (u >= 1) { P.voo = null; aviao.visible = false; P.yaw = b.sai ?? b.yaw; P.y = b.by + .02; longeI = Math.max(longeI, b.i); P.livre = 1; }
+  if (u >= 1) { P.voo = null; aviao.visible = false; P.yaw = b.sai ?? b.yaw; P.y = b.by + .02; longeI = Math.max(longeI, b.i); P.livre = 1; solta_(); } // pousa parado
 }
 function portal(o) {
   const g = new T.Group(); g.position.z = -o.hz + 1.6; o.g.add(g);
@@ -5343,7 +5346,7 @@ function usaCodigo(t) {
 }
 /* ===== JOGO ===== */
 const P = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }; let sombraP;
-let estado = 'inicio', maxF = Math.max(3, guarda.le('max', 3) | 0), atual = limita(guarda.le('fase', 0) | 0, 0, maxF), relogio = 0, tempo = 0, pegas = 0, tombos = 0, longeI = 0, salvo, avisoT, camYaw = 0, camPitch = .36, maoT = 0;
+let estado = 'inicio', maxF = Math.max(3, guarda.le('max', 3) | 0), atual = limita(guarda.le('fase', 0) | 0, 0, maxF), relogio = 0, tempo = 0, pegas = 0, tombos = 0, vidas = VIDAS, longeI = 0, salvo, avisoT, camYaw = 0, camPitch = .36, maoT = 0;
 const camP = new T.Vector3(), olho = new T.Vector3();
 const entrada = { x: 0, y: 0, pulo: 0, segura: false }, teclas = {};
 
@@ -5351,7 +5354,7 @@ function descarta() { // libera a memória do celular antes de montar outra fase
   if (!cena) return; cena.remove(boneca, mascote); cena.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh || o.isLight) o.dispose(); for (const m of o.material ? [].concat(o.material) : []) { m.map?.dispose(); m.dispose(); } }); for (const k in geos) delete geos[k];
 }
 function carrega(i) {
-  atual = i; semente = 11 + i * 97; if (i > 2) for (let q = 0; q < 5; q++) sorte(); descarta(); cena = new T.Scene(); solidos = []; perigos = []; estrelas = []; trilha = []; livrosBase = []; nEstrelas = 0; relogio = 0; tempo = 0; pegas = 0; tombos = 0; longeI = 0;
+  atual = i; semente = 11 + i * 97; if (i > 2) for (let q = 0; q < 5; q++) sorte(); descarta(); cena = new T.Scene(); solidos = []; perigos = []; estrelas = []; trilha = []; livrosBase = []; nEstrelas = 0; relogio = 0; tempo = 0; pegas = 0; tombos = 0; vidas = VIDAS; longeI = 0;
   P.voo = null; fase(i).monta(criador()); poeAtalhos(i); temas[fase(i).tema]();
   if (livrosBase.length) {
     const n = livrosBase.length, a = new T.InstancedMesh(caixaG(1, 1, 1, 0), new T.MeshLambertMaterial(), n * 2), b = new T.InstancedMesh(caixaG(1, 1, 1, 0), mat('#fff0d0'), n);
@@ -5423,7 +5426,11 @@ function fisica(dt) {
     if (bate) { P.vx = h.kx * 7.5; P.vz = h.kz * 7.5; P.vy = 6; P.chao = null; P.coiote = 0; P.tonto = .45; P.livre = 1.1; som.bate(); solta(12, P.x, P.y + .8, P.z, ['#ff5d73', '#ffc928'], 4, .5); }
   }
   for (const e of estrelas) if (!e.pega && Math.hypot(P.x - e.m.position.x, P.y + .8 - e.m.position.y, P.z - e.m.position.z) < 1.15) { e.pega = true; e.m.visible = false; pegas++; som.estrela(); solta(12, e.m.position.x, e.m.position.y, e.m.position.z, ['#ffcf2e', '#fff3b0'], 3.4, .6); hud(); }
-  if (P.y < Math.min(salvo.by, trilha[longeI].by) - 11) { tombos++; som.cai(); $('clarao').style.opacity = .85; setTimeout(() => $('clarao').style.opacity = 0, 90); volta(); if (tombos === 1) aviso('Tudo bem, tente de novo!'); }
+  if (P.y < Math.min(salvo.by, trilha[longeI].by) - 11) { tombos++; som.cai(); $('clarao').style.opacity = .85; setTimeout(() => $('clarao').style.opacity = 0, 90); if (estado === 'jogo' && --vidas < 1) recomeca(); else { volta(); if (estado === 'jogo') aviso(vidas === 1 ? 'Cuidado, é a sua última vida!' : `Você ainda tem ${vidas} vidas`); } hud(); }
+}
+function recomeca() { // acabaram as vidas: a mesma fase volta do começo (moedas, XP e a contagem de tombos ficam)
+  vidas = VIDAS; tempo = 0; pegas = 0; longeI = 0; salvo = trilha[0]; for (const e of estrelas) { e.pega = false; e.m.visible = true; } for (const o of trilha) if (o.pano) o.pano.material.color.set('#aab2c4'); for (const a of atalhos) a.n = 0;
+  volta(); solta_(); aviso('Acabaram as vidas! A fase voltou do início.', 2800);
 }
 function guiaCam(dt) {
   // No teclado quem faz a curva é a pessoa: para a frente vai reto, e a câmera só vira junto com esquerda e direita. Parada, ela mostra o caminho.
@@ -5513,10 +5520,11 @@ function boletim(materia, ok) {
 }
 const relogioTxt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 let tUlt = '';
-function hud() { $('nEstrelas').textContent = `${pegas}/${nEstrelas}`; }
+const CORACAO = '<svg viewBox="0 0 24 24"><path d="M12 21C5 15.500 2 12 2 8a5.300 5.300 0 0110-2.500A5.300 5.300 0 0122 8c0 4-3 7.500-10 13z"/></svg>';
+function hud() { $('nEstrelas').textContent = `${pegas}/${nEstrelas}`; $('nVidas').innerHTML = Array.from({ length: VIDAS }, (_, i) => i < vidas ? CORACAO : CORACAO.replace('<svg', '<svg class="foi"')).join(''); $('nVidas').setAttribute('aria-label', `${vidas} vidas`); }
 function aviso(t, ms = 1700) { $('aviso').textContent = t; $('aviso').classList.add('on'); clearTimeout(avisoT); avisoT = setTimeout(() => $('aviso').classList.remove('on'), ms); }
 function mostra() { const j = estado === 'jogo'; $('inicio').hidden = estado !== 'inicio'; $('hud').hidden = !j; $('pular').hidden = !j; $('pausa').hidden = estado !== 'pausa'; $('fim').hidden = $('pergunta').hidden = true; if (!j) solta_(); }
-function comeca(i) { ligaSom(); if (i !== atual || estado !== 'inicio') carrega(i); else { relogio = tempo = 0; volta(); } guarda.poe('fase', i); estado = 'jogo'; mostra(); if (i || guarda.le('rec3', {})[0] || guarda.le('rec', {})[0]) aviso(`Fase ${i + 1}: ${fase(i).nome}` + (i > 2 ? ` · dificuldade ${Math.round(dificil(i) * 10)}` : ''), 2200); else aviso(matchMedia('(pointer: coarse)').matches ? 'Arraste o dedo na esquerda para correr e toque em PULAR' : 'Setas para correr e fazer as curvas, espaço para pular', 3200); }
+function comeca(i) { ligaSom(); if (i !== atual || estado !== 'inicio') carrega(i); else { relogio = tempo = 0; volta(); hud(); } guarda.poe('fase', i); estado = 'jogo'; mostra(); if (i || guarda.le('rec3', {})[0] || guarda.le('rec', {})[0]) aviso(`Fase ${i + 1}: ${fase(i).nome}` + (i > 2 ? ` · dificuldade ${Math.round(dificil(i) * 10)}` : ''), 2200); else aviso(matchMedia('(pointer: coarse)').matches ? 'Arraste o dedo na esquerda para correr e toque em PULAR' : 'Setas para correr e fazer as curvas, espaço para pular', 3200); }
 function inicio() { estado = 'inicio'; mostra(); $('aviso').classList.remove('on'); carrega(atual); pintaFases(); }
 
 /* ===== CONTROLES ===== */
@@ -5540,7 +5548,7 @@ for (const n of ['touchend', 'touchcancel']) addEventListener(n, e => { if (!e.t
 addEventListener('blur', () => { solta_(); }); addEventListener('pagehide', () => { solta_(); });
 const bp = $('pular'); bp.addEventListener('pointerdown', e => { e.preventDefault(); ligaSom(); entrada.pulo = .15; bp.classList.add('on'); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) bp.addEventListener(n, () => bp.classList.remove('on'));
 const eixo = () => { const t = (...k) => k.some(q => teclas[q]) ? 1 : 0; let x = t('ArrowRight', 'KeyD') - t('ArrowLeft', 'KeyA'), y = t('ArrowUp', 'KeyW') - t('ArrowDown', 'KeyS'); const m = Math.hypot(x, y) || 1; entrada.x = x / m; entrada.y = y / m; };
-addEventListener('keydown', e => { if (e.code === 'Escape' && estado === 'jogo') return pausa(); if (e.code === 'Escape' && estado === 'pausa') return segue(); if (estado !== 'jogo') return; if (e.metaKey || e.ctrlKey || e.altKey) return solta_(); if (e.code === 'Space') { if (!e.repeat) entrada.pulo = .15; e.preventDefault(); } if (/^Arrow|^Key[WASD]$/.test(e.code)) { teclas[e.code] = 1; e.preventDefault(); eixo(); } });
+addEventListener('keydown', e => { if (e.code === 'Escape' && estado === 'jogo') return pausa(); if (e.code === 'Escape' && estado === 'pausa') return segue(); if (estado !== 'jogo') return; if (e.metaKey || e.ctrlKey || e.altKey) return solta_(); if (e.code === 'Space') { if (!e.repeat) entrada.pulo = .15; e.preventDefault(); } if (/^Arrow|^Key[WASD]$/.test(e.code)) { if (!e.repeat) teclas[e.code] = 1; e.preventDefault(); eixo(); } });
 addEventListener('keyup', e => { if (teclas[e.code]) { delete teclas[e.code]; eixo(); } });
 addEventListener('contextmenu', e => e.preventDefault());
 function pausa() { if (estado === 'jogo') { estado = 'pausa'; mostra(); } } function segue() { estado = 'jogo'; mostra(); }
@@ -5671,7 +5679,7 @@ async function liga() {
   document.title = NOME; $('titulo').innerHTML = ''; $('titulo').append(NOME, document.createElement('br')); const s = document.createElement('small'); s.textContent = SUBTITULO; $('titulo').append(s);
   texturas(); fazBoneca(); fazMascote(); pintaLoja(); tamanho(); ico(); pintaFases(); pintaCores(); pintaMusicas(); pintaCofre(); carrega(atual); requestAnimationFrame(laco);
 }
-if (location.hash === '#teste') window.__jogo = { confereFala, resumo, dificil, CODIGOS, perguntas: PERGUNTAS, contaNova, voa, get atalhos() { return atalhos; }, get moedas() { return moedas; }, P, entrada, fisica, carrega, comeca, get e() { return { estado, trilha, solidos, perigos, longeI, tombos, pegas, nEstrelas, tempo, relogio, chegada, salvo, camYaw }; }, info: render.info, desenha, local, set est(v) { estado = v; } };
+if (location.hash === '#teste') window.__jogo = { confereFala, resumo, dificil, CODIGOS, perguntas: PERGUNTAS, contaNova, voa, get atalhos() { return atalhos; }, get moedas() { return moedas; }, get vidas() { return vidas; }, P, entrada, fisica, carrega, comeca, get e() { return { estado, trilha, solidos, perigos, longeI, tombos, pegas, nEstrelas, tempo, relogio, chegada, salvo, camYaw }; }, info: render.info, desenha, local, set est(v) { estado = v; } };
 liga();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { /* só funciona com o jogo hospedado */ });
 }
