@@ -4740,7 +4740,7 @@ const mats = {}; const mat = (cor, x) => mats[cor + JSON.stringify(x || '')] ??=
 const texMat = (w, h, d, x) => new T.MeshLambertMaterial({ map: pinta(w, h, d), ...x });
 function pinta(w, h, d, rx, ry) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; d(c.getContext('2d'), w, h);
-  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
   if (rx) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); }
   return t;
 }
@@ -8253,7 +8253,7 @@ function posCam(dt, ja) {
   if (mini?.cam) return mini.cam(dt, ja); if (mini) return camMini(dt, ja);
   if (P.chao || P.y < camY - 1.5 || ja) camY += (P.y - camY) * (ja ? 1 : Math.min(1, dt * 7)); else if (P.y > camY + 2.4) camY += (P.y - 2.4 - camY) * Math.min(1, dt * 8);
   const d = cam.aspect < 1 ? 8.6 : 7.4, c = Math.cos(camPitch); olho.set(P.x, camY + 1.35, P.z); const alvo = new T.Vector3(P.x + Math.sin(camYaw) * d * c, camY + 1.35 + Math.sin(camPitch) * d, P.z + Math.cos(camYaw) * d * c);
-  camP.lerp(alvo, ja ? 1 : Math.min(1, dt * 16)); cam.position.copy(camP); cam.lookAt(olho);
+  camP.lerp(alvo, ja ? 1 : 1 - Math.exp(-16 * dt)); cam.position.copy(camP); cam.lookAt(olho);
 }
 function camMini(dt, ja) { // câmera dos jogos das matérias: não gira, então esquerda é sempre esquerda
   const m = mini, [fx, fz] = m.foco ? m.foco() : [P.x, P.z], k = ja ? 1 : Math.min(1, dt * 9); if (ja) { m.cx = fx; m.cz = fz; m.cd = m.dist; } camYaw = 0; m.cx += (fx - m.cx) * k; m.cz += (fz - m.cz) * k; m.cd += (m.dist * (cam.aspect < 1 && !m.suave ? m.estreito || 1.42 : 1) - m.cd) * (ja ? 1 : Math.min(1, dt * 3.5)); camY += (P.y * .5 - camY) * k;
@@ -9708,7 +9708,7 @@ const palcoSozinha = () => montaPalco([{ eu: 1, lugar: 1, nome: apelido(), id: 0
 function palcoSala(L, times, venceu) { // nos esportes, o time que venceu sobe inteiro e dança
   const S = sala, gente = L.map(q => ({ ...q, lugar: times && venceu >= 0 ? (q.time === venceu ? 1 : 9) : q.lugar, eu: q.id === S.eu ? 1 : 0, v: S.gente.find(g => g.id === q.id)?.v, uni: times?.H.find(h => h.id === q.id)?.uni })).filter(q => q.eu || q.v); if (gente.length) montaPalco(gente, times && venceu >= 0); }
 /* ===== RODANDO ===== */
-let ant = 0, sobra = 0, lento = 0, quadros = 0; const PASSO = 1 / 60;
+let ant = 0, lento = 0, lentas = 0, quadros = 0; const PASSO = 1 / 60;
 function desenha(dt) {
   const t = performance.now() / 1000, v = Math.hypot(P.vx, P.vz);
   if (estado === 'inicio') {
@@ -9729,10 +9729,12 @@ function desenha(dt) {
   sol.position.set(P.x + 9, P.y + 24, P.z + 10); sol.target.position.set(P.x, P.y, P.z - 3); faiscas(dt); mexeClima(t); render.render(cena, cam);
 }
 function laco(ms) {
-  requestAnimationFrame(laco); const cru = (ms - ant) / 1000, dt = Math.min(.05, cru); ant = ms;
+  requestAnimationFrame(laco); const cru = (ms - ant) / 1000, dt = limita(cru, 0, .05); ant = ms;
   if (estado === 'jogo') {
-    sobra += dt; while (sobra >= PASSO && estado === 'jogo') { if (mini) passoMini(PASSO); else if (!jogandoSala() || passoSala(PASSO)) fisica(PASSO); sobra -= PASSO; } if (!mini) guiaCam(dt); const s = relogioTxt(tempo); if (s !== tUlt) $('nTempo').textContent = tUlt = s; $('avanco').firstElementChild.style.width = 100 * (mini ? mini.certos / mini.alvo : longeI / (trilha.length - 1)) + '%';
-    if (cru < .3) { quadros++; lento += cru; if (quadros === 90) { if (lento / 90 > 1 / 38) { if (nitidez > 1.3) { nitidez = 1.25; tamanho(); } else if (nitidez > 1) { nitidez = 1; tamanho(); } else if (sol.castShadow) sol.castShadow = false; } quadros = lento = 0; } }
+    // o jogo anda exatamente o tempo que passou desde a última imagem. Com passos fixos, o boneco andava aos pulinhos e parecia borrado, ainda mais em telas de 120 ou 144 Hz
+    const n = Math.max(1, Math.ceil(dt / PASSO - .25)), h = dt / n; for (let i = 0; i < n && h > 0 && estado === 'jogo'; i++) { if (mini) passoMini(h); else if (!jogandoSala() || passoSala(h)) fisica(h); } if (!mini) guiaCam(dt); const s = relogioTxt(tempo); if (s !== tUlt) $('nTempo').textContent = tUlt = s; $('avanco').firstElementChild.style.width = 100 * (mini ? mini.certos / mini.alvo : longeI / (trilha.length - 1)) + '%';
+    if (cru < .3) { quadros++; lento += cru; if (quadros === 90) { // aparelho lento: primeiro tira a sombra, e só em último caso mexe na nitidez, sem passar do ponto de borrar
+      lentas = lento / 90 > 1 / 38 ? lentas + 1 : 0; if (lentas > 1) { lentas = 0; if (sol.castShadow) sol.castShadow = false; else if (nitidez > 1.5) { nitidez = 1.5; tamanho(); } else if (nitidez > 1.25 && lento / 90 > 1 / 24) { nitidez = 1.25; tamanho(); } } quadros = lento = 0; } }
   } else if (estado === 'inicio' || estado === 'fim') mexeMundo(dt);
   if (jogandoSala()) enviaSala(dt); musica(); if (estado !== 'pausa') desenha(dt);
 }
@@ -9741,7 +9743,7 @@ async function liga() {
   document.title = NOME; $('titulo').innerHTML = ''; $('titulo').append(NOME, document.createElement('br')); const s = document.createElement('small'); s.textContent = SUBTITULO; $('titulo').append(s);
   texturas(); fazBoneca(); fazMascote(); pintaLoja(); tamanho(); ico(); pintaFases(); pintaCores(); pintaMusicas(); pintaCofre(); pintaConta(); let entrou = false; try { entrou = sessionStorage.getItem('lp-entrou'); sessionStorage.removeItem('lp-entrou'); } catch { /* ok */ } if (!contas.length) { bonecoN = Math.min(visual.boneco, BONECOS.length - 1); $('cNome').value = meu.nome || ''; pintaConta(); } abre(contas.length === 1 || entrou ? 'materias' : 'conta'); requestAnimationFrame(laco);
 }
-if (location.hash === '#teste') window.__jogo = { entraPassagem, saiPassagem, guarda, get segredo() { return segredo; }, get portas() { return portas; }, get quadros() { return quadrosV; }, ofereceRecup, set soUm(v) { soUm = v; }, VEZ, lugarEm, ligadoEm, get perigos() { return perigos; }, get solidos() { return solidos; }, get relogio() { return relogio; }, fase, desenha, guiaCam, B, get zonas() { return zonas; }, get sala() { return sala; }, entraSala, saiSala, manda, laco_: () => laco(performance.now()), get mini() { return mini; }, comecaMini, passoMini, fimMini, abre, set vidas(v) { vidas = v; }, esporte, JOGOS, PAISES, PALAVRAS, EXPERIENCIAS, B, set materia(k) { materia_ = k; }, confereFala, resumo, dificil, CODIGOS, perguntas: PERGUNTAS_SERIE, get certaQ() { return certaQ; }, CONTAS, MONTA, SERIES, perguntaDe, sorteiaPergunta, materiaRecup, contaCorrida, soEscolher, linguaDe, chaveP, numerica, mostraPergunta, deFora: () => mini?.pal, contaNova, voa, get atalhos() { return atalhos; }, get moedas() { return moedas; }, get vidas() { return vidas; }, get maxF() { return maxF; }, boletim, set tombos(v) { tombos = v; }, P, entrada, fisica, carrega, comeca, get e() { return { estado, trilha, solidos, perigos, longeI, tombos, pegas, nEstrelas, tempo, relogio, chegada, salvo, camYaw }; }, info: render.info, render, boneca, get cam() { return cam; }, desenha, local, set est(v) { estado = v; } };
+if (location.hash === '#teste') window.__jogo = { entraPassagem, saiPassagem, guarda, get segredo() { return segredo; }, get portas() { return portas; }, get quadros() { return quadrosV; }, ofereceRecup, set soUm(v) { soUm = v; }, VEZ, lugarEm, ligadoEm, get perigos() { return perigos; }, get solidos() { return solidos; }, get relogio() { return relogio; }, fase, desenha, guiaCam, B, get zonas() { return zonas; }, get sala() { return sala; }, entraSala, saiSala, manda, laco_: () => laco(performance.now()), laco, get nitidez() { return nitidez; }, get mini() { return mini; }, comecaMini, passoMini, fimMini, abre, set vidas(v) { vidas = v; }, esporte, JOGOS, PAISES, PALAVRAS, EXPERIENCIAS, B, set materia(k) { materia_ = k; }, confereFala, resumo, dificil, CODIGOS, perguntas: PERGUNTAS_SERIE, get certaQ() { return certaQ; }, CONTAS, MONTA, SERIES, perguntaDe, sorteiaPergunta, materiaRecup, contaCorrida, soEscolher, linguaDe, chaveP, numerica, mostraPergunta, deFora: () => mini?.pal, contaNova, voa, get atalhos() { return atalhos; }, get moedas() { return moedas; }, get vidas() { return vidas; }, get maxF() { return maxF; }, boletim, set tombos(v) { tombos = v; }, P, entrada, fisica, carrega, comeca, get e() { return { estado, trilha, solidos, perigos, longeI, tombos, pegas, nEstrelas, tempo, relogio, chegada, salvo, camYaw }; }, info: render.info, render, boneca, get cam() { return cam; }, desenha, local, set est(v) { estado = v; } };
 liga();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { // jogo guardado no aparelho: avisa uma vez que já dá para jogar sem internet
   navigator.storage?.persist?.().catch(() => { /* ok */ }); if (!leGeral('semrede', 0)) setTimeout(() => { if (estado !== 'inicio') return; guardaGeral('semrede', 1); aviso('Pronto! Agora o jogo abre até sem internet.', 5000); }, 1500);
