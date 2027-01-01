@@ -5278,10 +5278,17 @@ function voa(a) {
   const b = a.alvo, dx = b.bx - P.x, dz = b.bz - P.z, D = Math.hypot(dx, dz); som.mola(); P.voo = { a, x: P.x, y: P.y, z: P.z, t: 0, dur: Math.max(2, D / 22), rumo: Math.atan2(-dx, -dz) }; P.chao = null; P.tonto = 0; aviao.visible = true; aviso('Você achou um segredo!', 2200);
 }
 function passoVoo(dt) {
-  const v = P.voo, b = v.a.alvo; v.t += dt; entrada.pulo = 0; P.coiote = 0; /* voando, o pulo não faz nada */ const u = Math.min(1, v.t / v.dur), q = u * u * (3 - 2 * u); P.x = v.x + (b.bx - v.x) * q; P.z = v.z + (b.bz - v.z) * q; P.y = v.y + (b.by + .02 - v.y) * q + Math.sin(q * PI) * 9 + Math.min(1, u * 9, (1 - u) * 9) * .5;
+  const v = P.voo, b = v.a.alvo; v.t += dt; const pulou = entrada.pulo > 0, u = Math.min(1, v.t / v.dur), q = u * u * (3 - 2 * u); entrada.pulo = 0; P.coiote = 0;
+  // pulou no meio do voo: sai do avião e cai. Logo na saída e quase pousando o pulo não conta, para ninguém cair sem querer
+  if (pulou && v.t > .7 && v.dur - v.t > .25) { P.voo = null; P.queda = { rumo: v.rumo, t: 0 }; P.vx = -Math.sin(v.rumo) * 4; P.vz = -Math.cos(v.rumo) * 4; P.vy = 7; som.pulo(); aviso('Você pulou do avião!', 1800); return; }
+  P.x = v.x + (b.bx - v.x) * q; P.z = v.z + (b.bz - v.z) * q; P.y = v.y + (b.by + .02 - v.y) * q + Math.sin(q * PI) * 9 + Math.min(1, u * 9, (1 - u) * 9) * .5;
   P.vx = P.vz = P.vy = 0; P.yaw += giro(v.rumo - P.yaw) * Math.min(1, dt * 8); camYaw += giro(v.rumo - camYaw) * Math.min(1, dt * 3); aviao.position.set(P.x, P.y - .05, P.z); aviao.rotation.set(Math.cos(q * PI) * .3, P.yaw, 0, 'YXZ');
   if (Math.random() < .5) solta(1, P.x, P.y, P.z, ['#fff', '#bfe0f5'], .6, .7, .14);
   if (u >= 1) { P.voo = null; aviao.visible = false; P.yaw = b.sai ?? b.yaw; P.y = b.by + .02; longeI = Math.max(longeI, b.i); P.livre = 1; solta_(); } // pousa parado
+}
+function passoQueda(dt) { // caindo do avião: atravessa o caminho e só para no chão
+  const c = P.queda; c.t += dt; camPitch += (1.15 - camPitch) * Math.min(1, dt * 3); /* a câmera olha de cima para dar para ver a queda */ entrada.pulo = 0; P.coiote = 0; P.vy = Math.max(-26, P.vy - GRAVIDADE * dt); P.x += P.vx * dt; P.z += P.vz * dt; P.y += P.vy * dt; aviao.position.x -= Math.sin(c.rumo) * 24 * dt; aviao.position.z -= Math.cos(c.rumo) * 24 * dt; aviao.position.y += 5 * dt; aviao.rotation.set(.2, c.rumo, 0, 'YXZ');
+  if (c.chao) { P.y = CHAO + .02; P.vx = P.vz = P.vy = 0; if ((c.chao -= dt) <= 0) caiu(); } else if (P.y <= CHAO + .02) { c.chao = .45; P.y = CHAO + .02; som.pisa(); solta(22, P.x, P.y + .1, P.z, ['#fff', '#ffe9c4', '#ffc928'], 5, .7, .22); }
 }
 function portal(o) {
   const g = new T.Group(); g.position.z = -o.hz + 1.6; o.g.add(g);
@@ -8160,7 +8167,7 @@ function fechaCena() { // faíscas, sombra e boneco
 const CAI = { pagina: 1, choco: 1, folha: 1, tabua: 1, tecla: 1, falso: 1 };
 function levanta(o) { o.cai = 0; o.ativo = true; o.g.visible = true; o.g.rotation.z = 0; o.g.position.y = o.by; } // a prancha que caiu volta inteira para o lugar
 function volta() {
-  const s = salvo; if (P.tiro) { const o = P.tiro.o; o.argola?.position.set(o.x, o.y + 2.8, o.z); } Object.assign(P, { voo: null, tiro: null, plana: 0, turbo: 0, x: s.bx, y: s.by + .02, z: s.bz + (s.i ? 0 : 1.2), vx: 0, vy: 0, vz: 0, chao: null, coiote: 0, tonto: 0, livre: 1, yaw: s.sai ?? s.yaw });
+  const s = salvo; if (P.tiro) { const o = P.tiro.o; o.argola?.position.set(o.x, o.y + 2.8, o.z); } if (aviao) aviao.visible = false; Object.assign(P, { voo: null, queda: null, tiro: null, plana: 0, turbo: 0, x: s.bx, y: s.by + .02, z: s.bz + (s.i ? 0 : 1.2), vx: 0, vy: 0, vz: 0, chao: null, coiote: 0, tonto: 0, livre: 1, yaw: s.sai ?? s.yaw });
   if (s.varre) { P.x += Math.sin(s.yaw) * 4; P.z += Math.cos(s.yaw) * 4; }
   for (const o of solidos) if (CAI[o.tipo]) levanta(o);
   camYaw = P.yaw; camPitch = .36; maoT = 0; posCam(1, true);
@@ -8186,7 +8193,7 @@ function mexeMundo(dt) {
 }
 function fisica(dt) {
   if (passagem) { const L = passagem; passagem = null; return L === 1 ? saiPassagem(true) : entraPassagem(L); }
-  mexeMundo(dt); tempo += dt; if (P.voo) return passoVoo(dt); if (P.tiro) return passoTiro(dt);
+  mexeMundo(dt); tempo += dt; if (P.voo) return passoVoo(dt); if (P.queda) return passoQueda(dt); if (P.tiro) return passoTiro(dt);
   // carrega a personagem junto com o que se mexe
   const c = P.chao; if (c) { P.x += c.dx; P.y += c.dy; P.z += c.dz; if (c.gira) { P.x += Math.cos(c.yaw) * c.gira * dt; P.z -= Math.sin(c.yaw) * c.gira * dt; } if (c.puxa) { P.x += Math.sin(c.yaw) * c.puxa * dt; P.z += Math.cos(c.yaw) * c.puxa * dt; } if (c.giro) { const s = Math.sin(c.giro * dt), k = Math.cos(c.giro * dt), x = P.x - c.x, z = P.z - c.z; P.x = c.x + x * k + z * s; P.z = c.z - x * s + z * k; P.yaw += c.giro * dt; } }
   let wx, wz; if (entrada.mundo) [wx, wz] = entrada.mundo; else { const s = Math.sin(camYaw), k = Math.cos(camYaw); wx = k * entrada.x - s * entrada.y; wz = -s * entrada.x - k * entrada.y; }
@@ -8229,12 +8236,15 @@ function fisica(dt) {
     if (bate) { P.vx = h.kx * 7.5; P.vz = h.kz * 7.5; P.vy = 6; P.chao = null; P.coiote = 0; P.tonto = .45; P.livre = 1.1; som.bate(); solta(12, P.x, P.y + .8, P.z, ['#ff5d73', '#ffc928'], 4, .5); }
   }
   for (const e of estrelas) if (!e.pega && Math.hypot(P.x - e.m.position.x, P.y + .8 - e.m.position.y, P.z - e.m.position.z) < 1.15) { e.pega = true; e.m.visible = false; pegas++; som.estrela(); solta(12, e.m.position.x, e.m.position.y, e.m.position.z, ['#ffcf2e', '#fff3b0'], 3.4, .6); hud(); }
-  if (P.y < Math.min(salvo.by, trilha[longeI].by) - 11) { if (mini) { volta(); mini.caiu?.(); return; } if (segredo) { som.cai(); volta(); aviso('Aqui você não perde vida. Tente de novo!'); return; } tombos++; som.cai(); $('clarao').style.opacity = .85; setTimeout(() => $('clarao').style.opacity = 0, 90); if (estado === 'jogo' && --vidas < 1) { volta(); hud(); return jogandoSala() ? semVidasSala() : ofereceRecup('vidas'); } else { volta(); if (estado === 'jogo') aviso(vidas === 1 ? 'Cuidado, é a sua última vida!' : `Você ainda tem ${vidas} vidas`); } hud(); }
+  if (P.y < Math.min(salvo.by, trilha[longeI].by) - 11) caiu();
+}
+function caiu() {
+  { if (mini) { volta(); mini.caiu?.(); return; } if (segredo) { som.cai(); volta(); aviso('Aqui você não perde vida. Tente de novo!'); return; } tombos++; som.cai(); $('clarao').style.opacity = .85; setTimeout(() => $('clarao').style.opacity = 0, 90); if (estado === 'jogo' && --vidas < 1) { volta(); hud(); return jogandoSala() ? semVidasSala() : ofereceRecup('vidas'); } else { volta(); if (estado === 'jogo') aviso(vidas === 1 ? 'Cuidado, é a sua última vida!' : `Você ainda tem ${vidas} vidas`); } hud(); }
 }
 function guiaCam(dt) {
   // No teclado quem faz a curva é a pessoa: para a frente vai reto, e a câmera só vira junto com esquerda e direita. Parada, ela mostra o caminho.
-  if (Object.keys(teclas).length && !P.voo) { camYaw -= entrada.x * .95 * dt; maoT = Math.max(0, maoT - dt); return; }
-  maoT = Math.max(0, maoT - dt); if (maoT || P.voo) return; const i = P.chao ? P.chao.i : longeI, a = trilha[Math.min(i, trilha.length - 1)], b = trilha[Math.min(i + 1, trilha.length - 1)], c = trilha[Math.min(i + 2, trilha.length - 1)]; if (a === b) return;
+  if (Object.keys(teclas).length && !P.voo && !P.queda) { camYaw -= entrada.x * .95 * dt; maoT = Math.max(0, maoT - dt); return; }
+  maoT = Math.max(0, maoT - dt); if (maoT || P.voo || P.queda) return; const i = P.chao ? P.chao.i : longeI, a = trilha[Math.min(i, trilha.length - 1)], b = trilha[Math.min(i + 1, trilha.length - 1)], c = trilha[Math.min(i + 2, trilha.length - 1)]; if (a === b) return;
   const tx_ = (b.bx + c.bx) / 2 - P.x, tz = (b.bz + c.bz) / 2 - P.z; if (Math.hypot(tx_, tz) < 2) return;
   camYaw += giro(Math.atan2(-tx_, -tz) - camYaw) * Math.min(1, dt * 1.7); camPitch += (.36 - camPitch) * Math.min(1, dt);
 }
@@ -9309,7 +9319,7 @@ const JOGOS = {
 const nivelMini = guarda.le('mini', {}) || {}; let materia_ = 'Artes', nivelEsc = 0;
 const chaveM = () => materia_ === 'Educação Física' ? 'EF ' + esporte.e : materia_, maxM = () => num(nivelMini[chaveM()]);
 function comecaMini(k, n) {
-  ligaSom(); descarta(); mini = null; cena = new T.Scene(); semente = 11 + Math.floor(rnd() * 9999); solidos = []; perigos = []; estrelas = []; trilha = []; livrosBase = []; atalhos = []; chegada = null; nEstrelas = relogio = tempo = pegas = tombos = longeI = 0; vidas = VIDAS; P.voo = null; entrada.mundo = null; entrada.pulo = 0; boneca.rotation.set(0, 0, 0);
+  ligaSom(); descarta(); mini = null; cena = new T.Scene(); semente = 11 + Math.floor(rnd() * 9999); solidos = []; perigos = []; estrelas = []; trilha = []; livrosBase = []; atalhos = []; chegada = null; nEstrelas = relogio = tempo = pegas = tombos = longeI = 0; vidas = VIDAS; P.voo = P.queda = null; entrada.mundo = null; entrada.pulo = 0; boneca.rotation.set(0, 0, 0);
   salvo = { i: 1, bx: 0, by: 0, bz: 0, yaw: 0, hx: 1, hz: 1, x: 0, z: 0 }; Object.assign(P, { x: 0, y: 0, z: 0, yaw: 0 }); poeUniforme(k === 'Educação Física'); if (B.br[1]) fazBoneca(); 
   const S_ = jogandoSala(), m = mini = { k, n, certos: 0, alvo: 5, dist: 11, pitch: .7, t: 0, botao: 'PULAR' }; estado = 'jogo'; const J = JOGOS[k].monta(n, m); Object.defineProperties(m, Object.getOwnPropertyDescriptors(J)); if (!trilha.length) trilha = [salvo]; fechaCena(); volta(); if (S_ && !sala.times && !/Matem|Hist|Rob/.test(k)) { const L = sala.jogo.lista; P.x += (L.indexOf(sala.eu) - (L.length - 1) / 2) * 1.05; } mostra(); hud(); camY = P.y; posCam(1, true); aviso(k === 'Educação Física' ? ESPORTES[esporte.e].como : JOGOS[k].como, 4200);
 }
@@ -9332,7 +9342,7 @@ const hudMini = () => { $('nEstrelas').textContent = mini.gols ? mini.gols.join(
 
 /* Cena do corredor da escola, atrás do menu */
 function corredor() {
-  descarta(); mini = null; cena = new T.Scene(); semente = 77; solidos = []; perigos = []; estrelas = []; atalhos = []; chegada = null; livrosBase = []; P.voo = null; boneca.rotation.set(0, 0, 0); cena.background = new T.Color('#fff0cc'); cena.fog = new T.Fog('#fff0cc', 22, 62); luzes('#ffffff', '#d9b98f', 2.1, '#fff2d8', 2);
+  descarta(); mini = null; cena = new T.Scene(); semente = 77; solidos = []; perigos = []; estrelas = []; atalhos = []; chegada = null; livrosBase = []; P.voo = P.queda = null; boneca.rotation.set(0, 0, 0); cena.background = new T.Color('#fff0cc'); cena.fog = new T.Fog('#fff0cc', 22, 62); luzes('#ffffff', '#d9b98f', 2.1, '#fff2d8', 2);
   chapa(14, 90, null, 0, -30); const p = poe(cena, new T.PlaneGeometry(14, 90), new T.MeshLambertMaterial({ map: azulejo('#f3e3c2', '#e2c998', 14, 90, 4) }), 0, 0, -30, false); p.rotation.x = -PI / 2; const g = new T.Group(); cena.add(g); const pm = mat('#fff0cc');
   for (const s of [-1, 1]) { parede(90, 8, s * 6, 4, -30, -s * PI / 2, pm); caixa(g, .1, .4, 90, mat('#f2a65a'), s * 5.95, .2, -30, 0); }
   Object.entries(JOGOS).forEach(([k, J], i) => { const s = i % 2 ? 1 : -1, z = -2.5 - (i >> 1) * 6.4; caixa(g, .2, 4.4, 3, mat('#ffffff'), s * 5.95, 2.2, z, 0); caixa(g, .24, 4.1, 2.6, mat(J.cor), s * 5.92, 2.05, z, 0); caixa(g, .26, 1.1, 1.1, mat('#d9f6ff'), s * 5.9, 2.9, z, 0); esf(g, .12, mat('#ffc928'), s * 5.72, 2, z + s * 1); const l = letreiro(g, 3, .75, s * 5.7, 5, z); l.escreve(J.curto, '#1b2559'); l.rotation.y = -s * PI / 2; for (const q of [2.1, 2.9, 3.7]) caixa(g, .5, 3, .74, mat(um(['#e8574e', '#2f86e0', '#ffc02e', '#27a876'])), s * 5.8, 1.5, z - q, .03); });
@@ -9659,7 +9669,7 @@ function trofeu(braco) { // fica na mão que ele levanta
   const g = new T.Group(), o = mat('#ffc21a'), cl = mat('#ffe27a'); g.position.set(0, -.5, 0); braco.add(g); const k = new T.Group(); k.scale.setScalar(1.15); g.add(k); caixa(k, .3, .12, .3, mat('#5b3a24'), 0, .04, 0, .03); cil(k, .05, .09, .16, o, 0, .17, 0); cil(k, .24, .1, .34, o, 0, .41, 0, 20); cil(k, .26, .26, .05, cl, 0, .59, 0, 20); for (const s of [-1, 1]) poe(k, geo('alca', () => new T.TorusGeometry(.1, .028, 8, 18)), o, s * .25, .45, 0); poe(k, geo('estr', () => new T.SphereGeometry(.07, 5, 4)), cl, 0, .42, -.2); return g;
 }
 function montaPalco(lista, times) {
-  const visor = [...lista]; descarta(); cena = new T.Scene(); semente = 5; solidos = []; perigos = []; estrelas = []; atalhos = []; livrosBase = []; chegada = null; P.voo = null; cena.background = new T.Color('#b3263f'); cena.fog = new T.Fog('#b3263f', 30, 80); luzes('#ffffff', '#c98b52', 2.2, '#fff2d8', 2.2);
+  const visor = [...lista]; descarta(); cena = new T.Scene(); semente = 5; solidos = []; perigos = []; estrelas = []; atalhos = []; livrosBase = []; chegada = null; P.voo = P.queda = null; cena.background = new T.Color('#b3263f'); cena.fog = new T.Fog('#b3263f', 30, 80); luzes('#ffffff', '#c98b52', 2.2, '#fff2d8', 2.2);
   const g = new T.Group(); cena.add(g); const chao = poe(g, new T.PlaneGeometry(60, 30), new T.MeshLambertMaterial({ map: azulejo('#d99a5b', '#e3aa6c', 60, 30, 3) }), 0, 0, 4, false); chao.rotation.x = -PI / 2; chao.receiveShadow = true;
   for (let i = -24; i <= 24; i++) { const c = cil(g, .62, .62, 11, mat(i % 2 ? '#d9304f' : '#ef4a66'), i * 1.02, 5.5, -4.6, 10); c.receiveShadow = true; } caixa(g, 50, 1.3, .8, mat('#ffc928'), 0, 9.6, -4.1, .3);
   for (let i = 0; i < 11; i++) { const b = poe(g, geo('bandp', () => new T.ConeGeometry(.42, .8, 3)), mat(['#ffc928', '#2f9bff', '#35c26b', '#ff8fb8'][i % 4]), (i - 5) * 1.5, 6.5 - Math.sin(i / 10 * PI) * .8, -3.6); b.rotation.x = PI; }
