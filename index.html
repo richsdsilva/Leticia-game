@@ -5296,7 +5296,8 @@ function fazAviao() {
 }
 function poeAtalhos(i) {
   atalhos = []; const cps = trilha.filter(o => o.cp && !o.varre && !o.mv), n = trilha.length, perto = (f, l) => l.reduce((a, b) => Math.abs(b.i - f * n) < Math.abs(a.i - f * n) ? b : a), q = (i % 3) * .05;
-  const o1 = perto(.15 + q, cps), a1 = perto(.42 + q, cps), o2 = perto(.5 + q, cps.filter(o => o.i > o1.i)), a2 = perto(.84, cps);
+  let o1 = perto(.15 + q, cps), a1 = perto(.42 + q, cps), o2 = perto(.5 + q, cps.filter(o => o.i > o1.i)), a2 = perto(.84, cps);
+  if (a1.i <= o1.i) { a1 = cps.find(o => o.i > o1.i) || a1; } if (a2.i <= o2.i) { const k = cps.indexOf(o2); if (cps[k + 1]) a2 = cps[k + 1]; else if (k > 0) { o2 = cps[k - 1]; a2 = cps[k]; } } // com poucos pontos salvos, ainda ficam dois atalhos
   if (a1.i > o1.i) { poe(o1.g, geo('bolaB', () => new T.SphereGeometry(.21, 14, 12)), mat('#8b5cf6'), o1.hx - .7, 3.05, o1.hz - .9); atalhos.push({ o: o1, alvo: a1, n: 0 }); }
   if (a2.i > o2.i) {
     const s = ladoV, k = o2.hx + 1.5, c = Math.cos(o2.yaw), m = Math.sin(o2.yaw), L = { tipo: 'livro', yaw: o2.yaw, len: 3.6, w: 3.4, x: o2.bx + c * s * k, y: o2.by - 3.1, z: o2.bz - m * s * k, i: o2.i, i0: o2.i };
