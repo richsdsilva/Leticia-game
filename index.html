@@ -4659,9 +4659,9 @@ const BONECOS = [
 /* Cada linha é um pedaço do caminho, na ordem.
    gap = distância do pulo, len = comprimento, w = largura, dy = sobe ou desce, side = para o lado,
    mv = [direção, tamanho, velocidade] para mexer, star = estrela, cp = ponto de salvar */
-function fase1(a) { trajeto(a, .04, -1, desafios(0)); }
-function fase2(a) { trajeto(a, .16, 1, desafios(1)); }
-function fase3(a) { trajeto(a, .28, -1, desafios(2)); }
+function fase1(a) { trajeto(a, dificil(0), -1, desafios(0)); }
+function fase2(a) { trajeto(a, dificil(1), 1, desafios(1)); }
+function fase3(a) { trajeto(a, dificil(2), -1, desafios(2)); }
 function trajeto(a, d, s, nomes) { a('mesa', { len: 7, w: 8, inicio: 1 }); daVolta(a, d, s, 0, nomes); }
 
 /* ===== FASES INFINITAS =====
@@ -4671,7 +4671,11 @@ const TEMAS = [['diretoria', 'Sala da diretora'], ['areia', 'Quadra de areia'], 
 const VOLTAM = [...TEMAS.slice(0, -1), ['sala', 'Sala de aula'], ['biblioteca', 'Biblioteca']];
 const lugar = n => { if (n < TEMAS.length) return [...TEMAS[n]]; const m = n - TEMAS.length, q = m % VOLTAM.length, c = CLIMAS[(Math.floor(m / VOLTAM.length) + q) % CLIMAS.length]; return [VOLTAM[q][0], VOLTAM[q][1] + ' ' + c.nome, c]; };
 const fase = i => { if (FASES[i]) return FASES[i]; const [tema, nome, clima] = lugar(i - 3); return { nome, tema, clima, monta: a => inventa(a, i) }; };
-const dificil = i => Math.min(1, .32 + (i - 3) * .05); // 0 é fácil e 1 é o máximo, que chega lá pela fase 18
+/* A dificuldade sobe a cada nível e não para mais:
+   dificil = tamanho dos pulos e das mesas (0 é fácil, 1 é difícil, continua devagar até 1,35);
+   pressa = quanto tudo que se mexe fica mais rápido; salvaA = de quantos em quantos desafios tem um ponto salvo. */
+const dificil = i => i < 3 ? .05 + i * .15 : i < 11 ? .42 + (i - 3) * .0725 : Math.min(1.35, 1 + (i - 11) * .0125);
+const pressa = i => Math.min(2, 1 + i * .0135), salvaA = i => i < 7 ? 2 : i < 17 ? 3 : i < 35 ? 4 : 5;
 // Os 31 desafios. Cada um aparece no máximo uma vez por fase, e a fase seguinte continua a lista de onde a anterior parou.
 /* Todos os desafios, em fila. Cada fase pega os próximos da fila, então um desafio só volta depois que os outros apareceram. */
 const VEZ = ['cubos', 'amarelinha', 'escada', 'tunel', 'piano', 'tirolesa', 'arquib', 'lousa', 'portas', 'folhas', 'bolhas', 'esteira', 'certo', 'balanco', 'trilho',
@@ -4687,33 +4691,33 @@ function inventa(a, i) {
 /* Continua o caminho até dar a volta no mapa e chegar atrás do começo.
    d = dificuldade, s = lado da curva (-1 direita, 1 esquerda), lado1 = em qual dos 4 lados do mapa está, nomes = obstáculos, na ordem */
 function daVolta(a, d, s, lado1, nomes) {
-  ladoV = s; const ate = (m, n) => m + (n - m) * d, gap = () => ate(1.8, 3.3) + sorte() * .2, vel = ate(1, 1.55), lado = m => (Math.abs(a.desvio()) > 2.5 ? -Math.sign(a.desvio()) : sorte() < .5 ? -1 : 1) * m * (.6 + sorte() * .4);
+  ladoV = s; const ate = (m, n) => m + (n - m) * d, gap = () => Math.min(3.6, ate(1.8, 3.3)) + sorte() * .2, ligeiro = (m, n) => ate(m, n) * pressa(noNivel), anda = (m, n) => ate(m, n) * Math.min(1.4, 1 + noNivel * .01), vel = ligeiro(1, 1.55), lado = m => (Math.abs(a.desvio()) > 2.5 ? -Math.sign(a.desvio()) : sorte() < .5 ? -1 : 1) * m * (.6 + sorte() * .4);
   const sobe = () => a.alt() > 8 ? -.7 : a.alt() < -3 ? .7 : (sorte() - .3) * .9, tam = ate, alto = () => a.alt() > 5;
   const partes = {
-    ...partesNovas(a, { ate, gap, vel, alto, sobe, d }),
+    ...partesNovas(a, { ate, ligeiro, anda, gap, vel, alto, sobe, d }),
     lapisPe() { let q = 0, l = sorte() < .5 ? -1 : 1; for (; q < 3; q++, l = -l) a('lapisPe', { gap: gap(), side: l * ate(1, 1.7), dy: sobe(), star: q === 1 }); },
-    folhas() { let l = 1; for (let q = 0; q < 3; q++, l = -l) a('folha', { gap: gap(), len: tam(2.8, 2), w: tam(2.8, 2), side: l * ate(.8, 1.4), dy: .2, star: q === 1, treme: ate(.75, .42) }); },
+    folhas() { let l = 1; for (let q = 0; q < 3; q++, l = -l) a('folha', { gap: Math.min(3.35, gap()), len: tam(2.8, 2), w: tam(2.8, 2), side: l * Math.min(1.4, ate(.8, 1.4)), dy: .2, star: q === 1, treme: ate(.75, .42) }); },
     mola() { a('borracha', { gap: 1.8, len: 2.7, w: tam(3, 2.3) }); a('livro', { gap: ate(2, 3), len: tam(4.4, 2.8), w: tam(4.4, 2.8), dy: ate(3.4, 4), star: 1 }); },
-    reguas() { a('regua', { gap: ate(1.8, 2.4), len: 4.6, w: tam(2.6, 1.9), mv: ['lado', 2.4, ate(.9, 1.6)], star: 1 }); a('regua', { gap: ate(2, 2.6), len: 4.4, w: tam(2.6, 1.9), mv: ['lado', -2.4, ate(.9, 1.6)] }); if (d > .5) a('regua', { gap: 2.4, len: 3.4, w: 2, mv: ['frente', 1, 1.3] }); },
-    skates() { for (let q = 0; q < (d > .45 ? 3 : 2); q++) a('skate', { gap: ate(1.9, 2.4), len: tam(4.6, 3.4), w: 2.4, mv: ['lado', (q % 2 ? -1 : 1) * 2.5, ate(1, 1.75)], star: q === 1 }); },
-    rolando() { a('mesa', { gap: gap(), len: 17, w: tam(5, 4.6), rola: 2, vel: ate(1, 1.2), star: 1 }); },
+    reguas() { a('regua', { gap: ate(1.8, 2.4), len: 4.6, w: tam(2.6, 1.9), mv: ['lado', 2.4, anda(.9, 1.6)], star: 1 }); a('regua', { gap: ate(2, 2.6), len: 4.4, w: tam(2.6, 1.9), mv: ['lado', -2.4, anda(.9, 1.6)] }); if (d > .5) a('regua', { gap: 2.4, len: 3.4, w: 2, mv: ['frente', 1, 1.3] }); },
+    skates() { for (let q = 0; q < (d > .45 ? 3 : 2); q++) a('skate', { gap: ate(1.9, 2.4), len: tam(4.6, 3.4), w: 2.4, mv: ['lado', (q % 2 ? -1 : 1) * 2.5, anda(1, 1.75)], star: q === 1 }); },
+    rolando() { a('mesa', { gap: gap(), len: 17, w: tam(5, 4.6), rola: 2, vel: ligeiro(1, 1.2), star: 1 }); },
     somem() { for (let q = 0; q < 3; q++) a('some', { gap: gap(), len: tam(3, 2.2), w: tam(3, 2.2), fase: q * .8, side: q % 2 ? .8 : -.8, star: q === 1, dura: ate(3.4, 2.7) }); },
     bolas() { a('mesa', { gap: gap(), len: 17, w: tam(5, 4.2), bolas: d > .5 ? 3 : 2, vel, star: 1 }); },
-    giram() { const l = sorte() < .5 ? -1 : 1; a('lapis', { gap: 1.6, len: 9, gira: l * ate(.9, 1.9), star: 1 }); a('caderno', { gap: ate(1.8, 2.4), len: 3, w: 3 }); if (d > .4) a('lapis', { gap: 1.8, len: 8, gira: -l * ate(.9, 1.9) }); },
+    giram() { const l = sorte() < .5 ? -1 : 1; a('lapis', { gap: 1.6, len: 9, gira: l * Math.min(2.3, anda(.9, 1.9)), star: 1 }); a('caderno', { gap: ate(1.8, 2.4), len: 3, w: 3 }); if (d > .4) a('lapis', { gap: 1.8, len: 8, gira: -l * Math.min(2.3, anda(.9, 1.9)) }); },
     varre() { a('mesa', { gap: gap(), len: 9, w: 9, varre: 1, vel, star: d > .3 }); },
     cubos() { let l = sorte() < .5 ? -1 : 1; const v = alto() ? -.8 : ate(.6, .95); for (let q = 0; q < 4; q++, l = -l) a('cubo', { gap: ate(1.5, 2.5), len: tam(2.1, 1.45), w: tam(2.1, 1.45), side: l * ate(.9, 1.5), dy: v, star: q === 2 }); },
     esteira() { a('esteira', { gap: gap(), len: 13, w: tam(4.4, 3), puxa: ate(2, 4), star: 1, rola: d > .75 ? 1 : 0 }); },
-    discos() { let l = sorte() < .5 ? -1 : 1; for (let q = 0; q < 3; q++, l = -l) { const r = tam(5.4, 3.8); a('disco', { gap: ate(1.7, 2.8), len: r, w: r, giro: l * ate(1, 2.5), side: l * .8, dy: q ? .3 : 0, star: q === 1 }); } },
-    trilho() { a('regua', { gap: 1.7, len: 9, w: tam(1.4, .72), star: 1 }); a('caderno', { gap: ate(1.6, 2.3), len: 2.6, w: 2.6, side: lado(1) }); a('regua', { gap: 1.7, len: 7, w: tam(1.3, .7), mv: d > .35 ? ['lado', 1.1, ate(.7, 1.1)] : 0 }); },
-    prensa() { a('mesa', { gap: gap(), len: 16, w: 4.6, prensa: 3, vel: ate(.85, 1.35), star: 1 }); },
-    pendulo() { a('mesa', { gap: gap(), len: 17, w: tam(4.4, 3), pendulo: d > .45 ? 3 : 2, vel: ate(.9, 1.4), star: 1 }); },
-    pistoes() { let l = 1; for (let q = 0; q < 3; q++, l = -l) a('tinta', { gap: ate(1.7, 2.6), side: l * .9, dy: q ? 0 : .2, mv: ['cima', ate(.7, 1.05), ate(1, 1.7), q * 1.6], star: q === 1 }); },
-    elevador() { const v = alto() ? -1 : 1; a('regua', { gap: 1.8, len: 3.6, w: tam(3.4, 2.4), dy: v * 1.5, mv: ['cima', 1.8, ate(.9, 1.35)], star: 1 }); a('livro', { gap: ate(1.7, 2.3), len: tam(3.4, 2.5), w: tam(3.4, 2.5), dy: v * 2 }); if (d > .4) a('regua', { gap: 1.9, len: 3.4, w: tam(3.4, 2.4), dy: a.alt() > 5 ? -1.5 : 1.2, mv: ['cima', 1.6, ate(.9, 1.35), 2] }); },
+    discos() { let l = sorte() < .5 ? -1 : 1; for (let q = 0; q < 3; q++, l = -l) { const r = Math.max(3.6, tam(5.4, 3.8)); a('disco', { gap: Math.min(2.8, ate(1.7, 2.8)), len: r, w: r, giro: l * Math.min(2.5, anda(1, 2.5)), side: l * .8, dy: q ? .3 : 0, star: q === 1 }); } },
+    trilho() { a('regua', { gap: 1.7, len: 9, w: tam(1.4, .72), star: 1 }); a('caderno', { gap: ate(1.6, 2.3), len: 2.6, w: 2.6, side: lado(1) }); a('regua', { gap: 1.7, len: 7, w: tam(1.3, .7), mv: d > .35 ? ['lado', 1.1, anda(.7, 1.1)] : 0 }); },
+    prensa() { a('mesa', { gap: gap(), len: 16, w: 4.6, prensa: 3, vel: ligeiro(.85, 1.35), star: 1 }); },
+    pendulo() { a('mesa', { gap: gap(), len: 17, w: Math.max(3, tam(4.4, 3)), pendulo: d > .45 ? 3 : 2, vel: Math.min(1.75, ligeiro(.9, 1.4)), star: 1 }); },
+    pistoes() { let l = 1; for (let q = 0; q < 3; q++, l = -l) a('tinta', { gap: ate(1.7, 2.6), side: l * .9, dy: q ? 0 : .2, mv: ['cima', ate(.7, 1.05), anda(1, 1.7), q * 1.6], star: q === 1 }); },
+    elevador() { const v = alto() ? -1 : 1; a('regua', { gap: 1.8, len: 3.6, w: tam(3.4, 2.4), dy: v * 1.5, mv: ['cima', 1.8, anda(.9, 1.35)], star: 1 }); a('livro', { gap: ate(1.7, 2.3), len: tam(3.4, 2.5), w: tam(3.4, 2.5), dy: v * 2 }); if (d > .4) a('regua', { gap: 1.9, len: 3.4, w: tam(3.4, 2.4), dy: a.alt() > 5 ? -1.5 : 1.2, mv: ['cima', 1.6, anda(.9, 1.35), 2] }); },
     labirinto() { a('mesa', { gap: gap(), len: 15, w: 7, muros: d > .5 ? 4 : 3, vao: ate(2.3, 1.45) }); },
     trampolins() { a('borracha', { gap: 1.8, len: 2.8, w: tam(3, 2.3) }); a('borracha', { gap: ate(3.4, 4.6), len: 2.8, w: tam(3, 2.3), side: lado(1), dy: alto() ? -.6 : .3 }); a('livro', { gap: ate(2.8, 3.8), len: tam(4, 2.8), w: tam(4, 2.8), dy: alto() ? .6 : 2.4, star: 1 }); },
     escada() { const v = alto() ? -1 : 1; let l = sorte() < .5 ? -1 : 1; for (let q = 0; q < 4; q++, l = -l) { const m = tam(2.9, 2) - q * .1; a('livro', { gap: ate(1.2, 1.9), len: m, w: m, side: l * .7, dy: v * ate(.95, 1.3), star: q === 3 }); } },
     ponte() { for (let q = 0; q < 7; q++) a('tabua', { gap: q ? .14 : gap(), len: 1.5, w: tam(2.8, 1.8), dy: q ? 0 : .2, treme: ate(.55, .3), star: q === 3 }); },
-    barreiras() { a('mesa', { gap: gap(), len: 19, w: 4.6, barreiras: d > .5 ? 4 : 3, star: 1 }); },
+    barreiras() { a('mesa', { gap: gap(), len: 19, w: 4.6, barreiras: d > .5 ? 4 : 3, star: 1 }); return { depois: d > 1 ? -.7 : 0 }; },
     tunel() { a('mesa', { gap: gap(), len: 16, w: 4.6, baixo: 3, star: 1, dica: 'Não pule! Corra e escorregue por baixo' }); },
     lousa() { const l = sorte() < .5 ? -1 : 1; for (let q = 0; q < (d > .6 ? 3 : 2); q++) a('lousa', { gap: ate(1.8, 2.8), len: 8, w: 1.5, muro: q % 2 ? -l : l, side: q ? (q % 2 ? -l : l) * -.6 : 0, star: !q }); },
     tirolesa() { const p = a('gancho', { gap: gap(), len: 3, w: 3, dy: alto() ? 0 : 1.4 }), q = a('caderno', { gap: ate(9, 13), len: 4, w: 4, dy: -1.6 }); cabo(p, q); },
@@ -4727,8 +4731,8 @@ function daVolta(a, d, s, lado1, nomes) {
   const chegou = q => { const [x, z] = a.pos(), X = -s * x; return q === 0 ? -z >= M : q === 1 ? X >= M : q === 2 ? z >= 22 : X <= 14; };
   for (let q = lado1; q < 4; q++) {
     while (!chegou(q)) {
-      if (!usa.length) usa = nomes.slice(); feitos.push(usa[0]); a.volta_ = 0; const depois = partes[usa.shift()]()?.depois || 0; const cp = conta++ % 2 === (lado1 ? 0 : 1); // salva a cada dois obstáculos
-      if (q < 3 || !chegou(3)) { const m = cp ? 6 : 4.6; a('descanso', { gap: gap() + depois, len: m, w: m, cp, side: a.volta_, pad: atual * 7 + conta }); } else if (depois) a('descanso', { gap: 1.2 + depois, len: 4, w: 4, pad: atual * 7 + conta + 1 });
+      if (!usa.length) usa = nomes.slice(); feitos.push(usa[0]); a.volta_ = 0; const depois = partes[usa.shift()]()?.depois || 0; const cp = ++conta % salvaA(noNivel) === 0;
+      if (q < 3 || !chegou(3)) { const m = cp ? 6 : ate(4.6, 3.7); a('descanso', { gap: gap() + depois, len: m, w: m, cp, side: a.volta_, pad: atual * 7 + conta }); } else if (depois) a('descanso', { gap: 1.2 + depois, len: 4, w: 4, pad: atual * 7 + conta + 1 });
     }
     if (q < 3) a.vira(s * 90);
   }
@@ -5174,40 +5178,40 @@ function armadilhas(g, o) {
 }
 
 /* --- Os desafios. f = ferramentas da fase: { ate, gap, vel, alto, sobe, d } --- */
-function partesNovas(a, { ate, gap, vel, alto, sobe, d }) {
+function partesNovas(a, { ate, ligeiro, anda, gap, vel, alto, sobe, d }) {
   const lado = () => sorte() < .5 ? -1 : 1, P2 = PI * 2, pista = (arma, n, len, w, x) => a('pista', { gap: gap(), len, w, arma, n, vel, star: 1, ...x }), v1 = () => alto() ? -1 : 1;
   return {
-    balanca() { const s = ate(.8, 1.3), m = ate(3, 2.3), A = a('prato', { gap: ate(1.6, 2.3), len: m, w: m, mv: ['cima', 1.15, s, 0], star: 1 }), B_ = a('prato', { gap: 1.9, len: m, w: m, mv: ['cima', 1.15, s, PI] }), L = m + 1.9, e = enfeite({ x: (A.bx + B_.bx) / 2, y: A.by, z: (A.bz + B_.bz) / 2, yaw: A.yaw }, t => { b.rotation.x = -Math.sin(t * s) * 1.15 / (L / 2); }), b = B2(e); b.position.y = 2.9; for (const k of [-1, 1]) { caixa(e, .3, 3.4, .3, mat('#8a5230'), k * (m / 2 + .5), 1.3, 0, .05); caixa(b, .22, .22, L, mat('#ffc928'), k * (m / 2 + .5), 0, 0, .05); } },
-    roda() { const r = 2.3, s = ate(.75, 1.15), w = ate(2.8, 2.2), A = a('cabine', { gap: r + .9, len: w, w, mv: ['roda', r, s, 0], pad: 0, star: 1 }); for (let k = 1; k < 3; k++) a('cabine', { extra: 1, len: w, w, mv: ['roda', r, s, k * P2 / 3], pad: k }); const e = enfeite(A, t => { q.rotation.x = -t * s; }), q = B2(e); for (const k of [-1, 1]) { const c = poe(q, geo('aro', () => new T.TorusGeometry(2.3, .1, 8, 32)), mat('#ff5d73'), k * (w / 2 + .3)); c.rotation.y = PI / 2; for (let i = 0; i < 3; i++) { const h = caixa(q, .12, 4.6, .12, mat('#ffffff'), k * (w / 2 + .3), 0, 0, 0); h.rotation.x = i * PI / 3; } const H = A.y - CHAO; poe(e, cilG(.25, H, 8), mat('#4a6fa8'), k * (w / 2 + .6), -H / 2, 0); } return { depois: r }; },
-    carrossel() { const r = 2.7, s = lado() * ate(.7, 1.15), w = ate(3, 2.4), A = a('cavalinho', { gap: r + .8, len: w, w, mv: ['orbita', r, s, 0], pad: 0, star: 1 }); for (let k = 1; k < 3; k++) a('cavalinho', { extra: 1, len: w, w, mv: ['orbita', r, s, k * P2 / 3], pad: k * 2 }); const e = enfeite(A, t => { q.rotation.y = -t * s; }), q = B2(e); poe(e, cilG(.4, 4.6, 14), mat('#ffc928'), 0, 1.6); const H = A.y - CHAO; poe(e, cilG(.5, H, 8), mat('#8b5cf6'), 0, -H / 2 - .6); poe(q, geo('teto', () => new T.ConeGeometry(4, 1.3, 12)), mat('#ff5d73', { flatShading: true }), 0, 4.5); for (let k = 0; k < 3; k++) { const c = B2(q); c.rotation.y = -k * P2 / 3; poe(c, cilG(.07, 4, 6), mat('#ffffff'), 0, 2, r); } return { depois: r }; },
+    balanca() { const s = anda(.8, 1.3), m = ate(3, 2.3), A = a('prato', { gap: ate(1.6, 2.3), len: m, w: m, mv: ['cima', 1.15, s, 0], star: 1 }), B_ = a('prato', { gap: 1.9, len: m, w: m, mv: ['cima', 1.15, s, PI] }), L = m + 1.9, e = enfeite({ x: (A.bx + B_.bx) / 2, y: A.by, z: (A.bz + B_.bz) / 2, yaw: A.yaw }, t => { b.rotation.x = -Math.sin(t * s) * 1.15 / (L / 2); }), b = B2(e); b.position.y = 2.9; for (const k of [-1, 1]) { caixa(e, .3, 3.4, .3, mat('#8a5230'), k * (m / 2 + .5), 1.3, 0, .05); caixa(b, .22, .22, L, mat('#ffc928'), k * (m / 2 + .5), 0, 0, .05); } },
+    roda() { const r = 2.3, s = anda(.75, 1.15), w = ate(2.8, 2.2), A = a('cabine', { gap: r + .9, len: w, w, mv: ['roda', r, s, 0], pad: 0, star: 1 }); for (let k = 1; k < 3; k++) a('cabine', { extra: 1, len: w, w, mv: ['roda', r, s, k * P2 / 3], pad: k }); const e = enfeite(A, t => { q.rotation.x = -t * s; }), q = B2(e); for (const k of [-1, 1]) { const c = poe(q, geo('aro', () => new T.TorusGeometry(2.3, .1, 8, 32)), mat('#ff5d73'), k * (w / 2 + .3)); c.rotation.y = PI / 2; for (let i = 0; i < 3; i++) { const h = caixa(q, .12, 4.6, .12, mat('#ffffff'), k * (w / 2 + .3), 0, 0, 0); h.rotation.x = i * PI / 3; } const H = A.y - CHAO; poe(e, cilG(.25, H, 8), mat('#4a6fa8'), k * (w / 2 + .6), -H / 2, 0); } return { depois: r }; },
+    carrossel() { const r = 2.7, s = lado() * anda(.7, 1.15), w = ate(3, 2.4), A = a('cavalinho', { gap: r + .8, len: w, w, mv: ['orbita', r, s, 0], pad: 0, star: 1 }); for (let k = 1; k < 3; k++) a('cavalinho', { extra: 1, len: w, w, mv: ['orbita', r, s, k * P2 / 3], pad: k * 2 }); const e = enfeite(A, t => { q.rotation.y = -t * s; }), q = B2(e); poe(e, cilG(.4, 4.6, 14), mat('#ffc928'), 0, 1.6); const H = A.y - CHAO; poe(e, cilG(.5, H, 8), mat('#8b5cf6'), 0, -H / 2 - .6); poe(q, geo('teto', () => new T.ConeGeometry(4, 1.3, 12)), mat('#ff5d73', { flatShading: true }), 0, 4.5); for (let k = 0; k < 3; k++) { const c = B2(q); c.rotation.y = -k * P2 / 3; poe(c, cilG(.07, 4, 6), mat('#ffffff'), 0, 2, r); } return { depois: r }; },
     portas() { pista('portas', 3, 16, 4.6, { cor: '#8b5cf6' }); },
     pontas() { pista('pontas', d > .5 ? 4 : 2, 15, 5, { cor: '#b9743f', cor2: '#f3d9ae' }); },
-    corda() { pista('corda', d > .3 ? 2 : 1, d > .3 ? 17 : 11, 4.6, { cor: '#25b87a', cor2: '#d6f5e2', vel: ate(.85, 1.15), dica: 'Pule quando a corda passar embaixo' }); },
+    corda() { pista('corda', d > .3 ? 2 : 1, d > .3 ? 17 : 11, 4.6, { cor: '#25b87a', cor2: '#d6f5e2', vel: ligeiro(.85, 1.15), dica: 'Pule quando a corda passar embaixo' }); },
     apagador() { pista('apagador', 3, 15, ate(5.4, 4.6), { cor: '#1f6b52', cor2: '#2c8a6b' }); },
-    tesoura() { pista('tesoura', d > .4 ? 2 : 1, d > .4 ? 18 : 11, 5.2, { cor: '#13a5b8', cor2: '#d9f6fa', vel: ate(.8, 1.2) }); },
-    catavento() { pista('catavento', 2, 15, 4.8, { cor: '#2f86e0', cor2: '#cfe9ff', vel: ate(.8, 1.3) }); },
-    gude() { pista('gude', d > .5 ? 6 : 4, 18, 5, { cor: '#e8413f', cor2: '#ffe0dc', vel: ate(.85, 1.3) }); },
-    avioes() { pista('avioes', 4, 17, 4.4, { cor: '#5b6480', cor2: '#bfe0f5', vel: ate(.8, 1.35) }); },
-    luvas() { pista('luvas', d > .4 ? 5 : 4, d > .4 ? 19 : 15, 4.6, { cor: '#23253f', cor2: '#ffd76a', vel: Math.min(2, .9 + noNivel * .03) }); },
-    chuva() { pista('chuva', d > .5 ? 6 : 4, 17, 4.8, { cor: '#8a5230', cor2: '#fff3d0', vel: ate(.8, 1.25) }); },
-    piao() { pista('piao', 3, 16, 5.2, { cor: '#ec4d9b', cor2: '#ffe0f0', vel: ate(.8, 1.3) }); },
+    tesoura() { pista('tesoura', d > .4 ? 2 : 1, d > .4 ? 18 : 11, 5.2, { cor: '#13a5b8', cor2: '#d9f6fa', vel: ligeiro(.8, 1.2) }); },
+    catavento() { pista('catavento', 2, 15, 4.8, { cor: '#2f86e0', cor2: '#cfe9ff', vel: ligeiro(.8, 1.3) }); },
+    gude() { pista('gude', d > .5 ? 6 : 4, 18, 5, { cor: '#e8413f', cor2: '#ffe0dc', vel: ligeiro(.85, 1.3) }); },
+    avioes() { pista('avioes', 4, 17, 4.4, { cor: '#5b6480', cor2: '#bfe0f5', vel: ligeiro(.8, 1.35) }); },
+    luvas() { pista('luvas', d > .4 ? 5 : 4, d > .4 ? 19 : 15, 4.6, { cor: '#23253f', cor2: '#ffd76a', vel: Math.min(2.5, .9 + noNivel * .03) }); },
+    chuva() { pista('chuva', d > .5 ? 6 : 4, 17, 4.8, { cor: '#8a5230', cor2: '#fff3d0', vel: ligeiro(.8, 1.25) }); },
+    piao() { pista('piao', 3, 16, 5.2, { cor: '#ec4d9b', cor2: '#ffe0f0', vel: ligeiro(.8, 1.3) }); },
     cones() { pista('cones', d > .5 ? 5 : 4, 18, 6, { cor: '#3b4260', cor2: '#8a94ac' }); },
     arquib() { const v = v1(); for (let q = 0; q < 6; q++) a('banco', { gap: q ? 0 : gap(), len: ate(2.4, 1.9), w: ate(6, 4), dy: v * ate(.8, 1.15), pad: q, star: q === 3 }); },
     piano() { const N = [262, 294, 330, 349, 392, 440, 494, 523]; for (let q = 0; q < 8; q++) a('tecla', { gap: q ? .12 : gap(), len: 1.35, w: ate(3.4, 2.3), dy: q ? 0 : .2, treme: ate(.6, .34), nota: N[q], pad: q, star: q === 4 }); },
     amarelinha() { const g1 = () => ate(1.1, 1.7), m = ate(1.9, 1.55); let n = 1; for (let q = 0; q < 5; q++) if (q % 2) { const s = lado(); a('casa', { gap: g1(), len: m, w: m, side: s * 1.25, pad: n + (s > 0 ? 1 : 0) }); a('casa', { extra: 1, len: m, w: m, side: -s * 2.5, pad: n + (s > 0 ? 0 : 1) }); n += 2; a.volta_ = -s * 1.25; } else { a('casa', { gap: q ? g1() : gap(), len: m, w: m, side: q ? a.volta_ : 0, pad: n++, star: q === 2 }); } },
     domino() { for (let q = 0; q < 6; q++) a('domino', { gap: q ? ate(1.4, 2.2) : gap(), len: .95, w: ate(2.5, 1.9), dy: q < 3 ? v1() * .35 : -v1() * .3, pad: q, star: q === 3 }); },
-    gavetas() { const s = ate(.9, 1.5); for (let q = 0; q < 4; q++) { const o = a('gaveta', { gap: ate(1.5, 2.1), len: ate(2.7, 2.2), w: 3, mv: ['lado', 1.5, s, q * 1.7], pad: q, star: q === 1 }), k = q % 2 ? 1 : -1, e = enfeite(o), H = o.y - CHAO; caixa(e, 2, 5.6, 3.6, mat('#8a5230'), -k * 4.2, .2, 0, .06); for (const y of [1.6, -1.6]) caixa(e, .12, 1.1, 2.8, mat('#c98746'), -k * 3.15, y, 0, .03); caixa(e, 1.8, H, 3.2, mat('#6b3a1e'), -k * 4.2, -H / 2 - 2.5, 0, 0); } },
-    bandejas() { for (let q = 0; q < 2; q++) { const s = (q % 2 ? -1 : 1) * ate(.09, .15), o = { len: 2.5, w: ate(3, 2.5), mv: ['passa', 6.3, s, 0] }; a('bandeja', { ...o, gap: gap(), pad: 0, star: q === 1 }); for (let k = 1; k < 3; k++) a('bandeja', { ...o, extra: 1, mv: ['passa', 6.3, s, k / 3], pad: k }); } },
-    bolhas() { const s = ate(.15, .19); for (let q = 0; q < 3; q++) { const o = { len: ate(3.1, 2.8), w: ate(3.1, 2.8), mv: ['sobe', 1.9, s, q * .3] }; a('bolhao', { ...o, gap: gap() - .4, star: q === 1 }); a('bolhao', { ...o, extra: 1, mv: ['sobe', 1.9, s, q * .3 + .5] }); } },
+    gavetas() { const s = anda(.9, 1.5); for (let q = 0; q < 4; q++) { const o = a('gaveta', { gap: ate(1.5, 2.1), len: ate(2.7, 2.2), w: 3, mv: ['lado', 1.5, s, q * 1.7], pad: q, star: q === 1 }), k = q % 2 ? 1 : -1, e = enfeite(o), H = o.y - CHAO; caixa(e, 2, 5.6, 3.6, mat('#8a5230'), -k * 4.2, .2, 0, .06); for (const y of [1.6, -1.6]) caixa(e, .12, 1.1, 2.8, mat('#c98746'), -k * 3.15, y, 0, .03); caixa(e, 1.8, H, 3.2, mat('#6b3a1e'), -k * 4.2, -H / 2 - 2.5, 0, 0); } },
+    bandejas() { for (let q = 0; q < 2; q++) { const s = (q % 2 ? -1 : 1) * anda(.09, .15), o = { len: 2.5, w: ate(3, 2.5), mv: ['passa', 6.3, s, 0] }; a('bandeja', { ...o, gap: gap(), pad: 0, star: q === 1 }); for (let k = 1; k < 3; k++) a('bandeja', { ...o, extra: 1, mv: ['passa', 6.3, s, k / 3], pad: k }); } },
+    bolhas() { const s = anda(.15, .19); for (let q = 0; q < 3; q++) { const o = { len: ate(3.1, 2.8), w: ate(3.1, 2.8), mv: ['sobe', 1.9, s, q * .3] }; a('bolhao', { ...o, gap: gap() - .4, star: q === 1 }); a('bolhao', { ...o, extra: 1, mv: ['sobe', 1.9, s, q * .3 + .5] }); } },
     estilingue() { const p = a('estilingue', { gap: gap(), len: 3.4, w: 3.6 }), q = a('pista', { gap: ate(10, 15), len: 5, w: 5, dy: alto() ? -1.5 : 1.5, cor: '#8a5230', cor2: '#ffd76a' }); p.tiro = q; p.arco = 4.5; zonaAr(p, q, 'plana'); zonas.at(-1).y1 = 14; },
-    trem() { const o = a('vagao', { gap: ate(4.6, 5.6), len: 3.6, w: ate(3, 2.5), mv: ['frente', ate(3.4, 4.2), ate(.7, 1)], star: 1 }), e = enfeite(o); for (const s of [-1, 1]) caixa(e, .16, .16, 15, mat('#8a94ac'), s * 1.3, -1.3, 0, 0); for (let i = -6; i <= 6; i++) caixa(e, 3.4, .14, .4, mat('#8a5230'), 0, -1.45, i * 1.15, 0); return { depois: ate(2.8, 3.8) }; },
+    trem() { const o = a('vagao', { gap: ate(4.6, 5.6), len: 3.6, w: ate(3, 2.5), mv: ['frente', ate(3.4, 4.2), anda(.7, 1)], star: 1 }), e = enfeite(o); for (const s of [-1, 1]) caixa(e, .16, .16, 15, mat('#8a94ac'), s * 1.3, -1.3, 0, 0); for (let i = -6; i <= 6; i++) caixa(e, 3.4, .14, .4, mat('#8a5230'), 0, -1.45, i * 1.15, 0); return { depois: ate(2.8, 3.8) }; },
     bascula() { for (let q = 0; q < (d > .3 ? 3 : 2); q++) a('bascula', { gap: ate(1.3, 2), len: 5, w: ate(3.4, 2.6), ciclo: 4.4, aceso: ate(3.1, 2.5), fase: q * 1.5, star: q === 1 }); },
     xadrez() { for (let q = 0; q < 4; q++) { const c = q % 2, k = { len: 2.5, w: 2.3, ciclo: 3.4, aceso: 2.1 }; a('ladrilho', { ...k, gap: q ? ate(1.1, 1.8) : gap(), side: q ? 0 : 1.3, cor: c, fase: c ? 0 : 1.7, star: q === 2 }); a('ladrilho', { ...k, extra: 1, side: -2.6, cor: 1 - c, fase: c ? 1.7 : 0 }); } a.volta_ = -1.3; },
-    ponteiro() { a('ponteiro', { gap: 1.3, len: 9, w: ate(2.2, 1.7), ponta: lado() * ate(.45, .8), star: 1 }); return { depois: .2 }; },
+    ponteiro() { a('ponteiro', { gap: 1.3, len: 9, w: ate(2.2, 1.7), ponta: lado() * anda(.45, .8), star: 1 }); return { depois: .2 }; },
     turbo() { a('turbo', { gap: gap(), len: 8, w: 3.4, dica: 'Corra e pule bem na ponta!' }); a('pista', { gap: ate(5.2, 6.4), len: 6, w: ate(5, 4), cor: '#ff8a2a', cor2: '#ffe9b0', star: 1 }); },
     cola() { a('cola', { gap: gap(), len: 13, w: ate(5.6, 4.6), star: 1 }); return { depois: -.5 }; },
     certo() { for (let q = 0; q < 4; q++) { const s = lado(), m = ate(2.6, 2.1); a('resposta', { gap: q ? ate(1.4, 2.2) : gap(), len: m, w: m, certo: 1, side: q ? (s === a.ladoC ? 0 : s * 3) : s * 1.5, star: q === 2, dica: q ? '' : 'Pise só no certo' }); a.ladoC = s; a('falso', { extra: 1, len: m, w: m, side: -s * 3, treme: .12 }); } a.volta_ = -a.ladoC * 1.5; },
-    balanco() { const s = ate(1, 1.35); for (let q = 0; q < 2; q++) { const o = a('assento', { gap: ate(3.1, 3.7), len: 2.2, w: ate(3, 2.4), mv: ['balanco', ate(.36, .46), s, q * 1.2], star: q === 1 }), e = enfeite(o), H = o.y - CHAO + 6.2; for (const k of [-1, 1]) poe(e, cilG(.2, H, 8), mat('#e8413f'), k * (o.w / 2 + .7), 6.2 - H / 2, 0); caixa(e, o.w + 1.8, .3, .3, mat('#e8413f'), 0, 6.1, 0, .05); } return { depois: 2.9 }; },
+    balanco() { const s = anda(1, 1.35); for (let q = 0; q < 2; q++) { const o = a('assento', { gap: ate(3.1, 3.7), len: 2.2, w: ate(3, 2.4), mv: ['balanco', ate(.36, .46), s, q * 1.2], star: q === 1 }), e = enfeite(o), H = o.y - CHAO + 6.2; for (const k of [-1, 1]) poe(e, cilG(.2, H, 8), mat('#e8413f'), k * (o.w / 2 + .7), 6.2 - H / 2, 0); caixa(e, o.w + 1.8, .3, .3, mat('#e8413f'), 0, 6.1, 0, .05); } return { depois: 2.9 }; },
   };
 }
 function criador() {
@@ -8251,7 +8255,7 @@ function mexeMundo(dt) {
 }
 function fisica(dt) {
   if (passagem) { const L = passagem; passagem = null; return L === 1 ? saiPassagem(true) : entraPassagem(L); }
-  mexeMundo(dt); if (chefe) { if (chefe.mostra > 0) { chefe.mostra -= dt; entrada.pulo = 0; passoChefe(dt); if (chefe.mostra <= 0) { camYaw = P.yaw; posCam(1, true); aviso('Corra!', 1200); } return; } if (passoChefe(dt)) { const q = chefe.Q.pegou; chefe.v *= .92; /* cada vez que alcança, ele fica um pouco mais lento */ solta(24, P.x, P.y + 1, P.z, chefe.Q.po, 5, .8); caiu(); if (estado === 'jogo') aviso(q + (vidas === 1 ? ' É a sua última vida!' : ` Você ainda tem ${vidas} vidas`), 2400); return; } } tempo += dt; if (P.voo) return passoVoo(dt); if (P.queda) return passoQueda(dt); if (P.tiro) return passoTiro(dt);
+  mexeMundo(dt); if (chefe) { if (chefe.mostra > 0) { chefe.mostra -= dt; entrada.pulo = 0; passoChefe(dt); if (chefe.mostra <= 0) { camYaw = P.yaw; posCam(1, true); aviso('Corra!', 1200); } return; } if (passoChefe(dt)) { const q = chefe.Q.pegou; chefe.v *= .9; /* cada vez que alcança, ele fica um pouco mais lento */ solta(24, P.x, P.y + 1, P.z, chefe.Q.po, 5, .8); caiu(); if (estado === 'jogo') aviso(q + (vidas === 1 ? ' É a sua última vida!' : ` Você ainda tem ${vidas} vidas`), 2400); return; } } tempo += dt; if (P.voo) return passoVoo(dt); if (P.queda) return passoQueda(dt); if (P.tiro) return passoTiro(dt);
   // carrega a personagem junto com o que se mexe
   const c = P.chao; if (c) { P.x += c.dx; P.y += c.dy; P.z += c.dz; if (c.gira) { P.x += Math.cos(c.yaw) * c.gira * dt; P.z -= Math.sin(c.yaw) * c.gira * dt; } if (c.puxa) { P.x += Math.sin(c.yaw) * c.puxa * dt; P.z += Math.cos(c.yaw) * c.puxa * dt; } if (c.giro) { const s = Math.sin(c.giro * dt), k = Math.cos(c.giro * dt), x = P.x - c.x, z = P.z - c.z; P.x = c.x + x * k + z * s; P.z = c.z - x * s + z * k; P.yaw += c.giro * dt; } }
   let wx, wz; if (entrada.mundo) [wx, wz] = entrada.mundo; else { const s = Math.sin(camYaw), k = Math.cos(camYaw); wx = k * entrada.x - s * entrada.y; wz = -s * entrada.x - k * entrada.y; }
@@ -8390,7 +8394,7 @@ function mostraPergunta(materia, p, op) {
   modo(soOp ? 'escolher' : modoP); $('pergunta').hidden = false;
 }
 function boletim(materia, ok) {
-  $('pergunta').hidden = true; const conta = t => limita(10 - t * NOTA_TOMBO - (ok ? 0 : NOTA_ERRO), 0, 10), fica = conta(tombos - tombosPagos) < NOTA_MINIMA, n = fezRecup && !fica ? Math.max(NOTA_MINIMA, conta(tombos)) : conta(tombos), menos = v => `−${String(v).replace('.', ',')} na nota`, rec = guarda.le('rec5', {}), r = rec[atual], melhor = !r || tempo < r.t; rec[atual] = { t: melhor ? tempo : r.t, e: Math.max(pegas, r?.e || 0) }; guarda.poe('rec5', rec);
+  $('pergunta').hidden = true; const conta = t => limita(10 - t * NOTA_TOMBO - (ok ? 0 : NOTA_ERRO), 0, 10), fica = conta(tombos - tombosPagos) < NOTA_MINIMA, n = fezRecup && !fica ? Math.max(NOTA_MINIMA, conta(tombos)) : conta(tombos), menos = v => `−${String(v).replace('.', ',')} na nota`, rec = guarda.le('rec6', {}), r = rec[atual], melhor = !r || tempo < r.t; rec[atual] = { t: melhor ? tempo : r.t, e: Math.max(pegas, r?.e || 0) }; guarda.poe('rec6', rec);
   $('btDeNovo').hidden = $('btSair2').hidden = fica; $('btSair2').textContent = 'Início'; if (!fica) passou(); const ult = atual === 2; $('fTitulo').textContent = fica ? 'Ficou de recuperação' : ult ? 'Você chegou ao Ensino Médio!' : 'Passou de fase!'; $('fTexto').textContent = fica ? `A nota ficou abaixo de ${NOTA_MINIMA}. Faça a recuperação para passar de fase.` : melhor && r ? 'Novo recorde de tempo!' : ult ? 'Agora começam as fases infinitas.' : 'Veja o seu boletim:';
   $('fBoletim').innerHTML = `<div><span>Estrelas</span><b>${pegas} de ${nEstrelas}</b></div><div><span>Tempo</span><b>${relogioTxt(tempo)}</b></div>${chefe ? `<div><span>Chefão</span><b>Você escapou!</b></div>` : ''}<div><span>Tombos</span><b>${tombos ? `${tombos} (${menos(tombos * NOTA_TOMBO)})` : 0}</b></div><div><span>${materia}</span><b>${ok ? `+${PREMIO_MOEDAS} moedas, +${PREMIO_XP} XP` : `Errou (${menos(NOTA_ERRO)})`}</b></div>${fezRecup ? '<div><span>Recuperação</span><b>Feita na fase</b></div>' : ''}<div class="nota num"><span>Nota</span><span>${n.toFixed(1).replace('.', ',')}</span></div>`;
   if (ehMeu() && meu.nome && !fica) $('fTexto').textContent += ` Boa, ${meu.nome}!`; $('btProxima').textContent = fica ? 'Fazer recuperação' : 'Próxima fase'; $('btProxima').onclick = fica ? () => ofereceRecup('nota') : () => comeca(atual + 1); $('fim').hidden = false; pintaFases(); if (!fica) palcoSozinha();
@@ -8541,7 +8545,7 @@ const SECRETAS = {
     () => { a('canudo', { gap: 1.4, len: 8, w: n(1.7, 1.3) }); }] },
 };
 function montaSecreta(k, i) {
-  const S = SECRETAS[k], a = criador(), d = i < 3 ? i * .12 : dificil(i), n = (x, y) => x + (y - x) * d * .8, L = S.passos(a, d, n); for (let q = L.length - 1; q > 0; q--) { const j = Math.floor(sorte() * (q + 1)); [L[q], L[j]] = [L[j], L[q]]; }
+  const S = SECRETAS[k], a = criador(), d = i < 3 ? i * .12 : Math.min(1, dificil(i)), n = (x, y) => x + (y - x) * d * .8, L = S.passos(a, d, n); for (let q = L.length - 1; q > 0; q--) { const j = Math.floor(sorte() * (q + 1)); [L[q], L[j]] = [L[j], L[q]]; }
   a(S.pad, { len: 6, w: 6, inicio: 1, pad: 0 }); const v = sorte() < .5 ? -90 : 90;
   L.forEach((f, q) => { f(); if (q < L.length - 1) { a(S.pad, { gap: 1.6, len: 4.6, w: 4.6, cp: 1, pad: q + 1, dy: a.alt() > 4 ? -1.2 : 0 }); if (q === 1) a.vira(v); } }); a(S.pad, { gap: 1.8, len: 7, w: 7, fim: 1, pad: 0 });
 }
@@ -8562,7 +8566,7 @@ const CHEFES = [
   { nome: 'Apontador Comilão', foge: 'Fuja do Apontador Comilão!', pegou: 'O Apontador Comilão te alcançou!', r: 2.5, po: ['#f3cf9b', '#ffc928', '#d98a4e'], faz: corpoApontador },
 ];
 const temChefe = i => i % 10 === 9, qualChefe = i => CHEFES[((i - 9) / 10) % CHEFES.length];
-const CHEFE_LONGE = 34, CHEFE_VOLTA = 17; // distância máxima e a distância depois de uma queda
+const CHEFE_LONGE = 34, CHEFE_VOLTA = 17; // distância máxima e a distância depois de uma queda. A cada chefão ele corre mais e fica mais perto
 let chefe = null;
 function olhosBravos(g, m, y, z, d = .8, r = .5) { for (const s of [-1, 1]) { const o = poe(g, geo('chO' + r, () => new T.SphereGeometry(r, 18, 14)), m('#ffffff'), s * d, y, z, false); o.scale.z = .6; poe(g, geo('chP' + r, () => new T.SphereGeometry(r * .48, 14, 10)), m('#1d1626'), s * d * .9, y - .05, z - r * .46, false); const b = caixa(g, r * 2.2, .24, .3, m('#3a2030'), s * d, y + r * .95, z - .12, .05); b.rotation.z = s * .42; b.castShadow = false; } }
 function bocaBrava(g, m, y, z, w = 1.7) { caixa(g, w, .75, .2, m('#4a1424'), 0, y, z, .1).castShadow = false; for (let i = 0; i < 4; i++) { const d = poe(g, geo('chD', () => new T.ConeGeometry(.17, .34, 4)), m('#ffffff'), (i - 1.5) * w / 4.4, y + .2, z - .1, false); d.rotation.x = PI; } }
@@ -8574,7 +8578,7 @@ function poeChefe(i) {
   const Q = qualChefe(i), g = new T.Group(), ms = [], m = cor => { const a = new T.MeshLambertMaterial({ color: cor, transparent: true, emissive: cor, emissiveIntensity: .18 }); ms.push(a); return a; }; Q.faz(g, m); cena.add(g);
   const S = [0]; for (let k = 1; k < trilha.length; k++) { const a = trilha[k - 1], b = trilha[k]; S.push(S[k - 1] + Math.hypot(b.bx - a.bx, b.by - a.by, b.bz - a.bz)); }
   const some = []; for (const o of solidos) if (o.g && o.i >= 0) some.push({ o, s: S[Math.min(o.i, S.length - 1)] + (o.hz || 1) + 1 }); for (const e of estrelas) some.push({ e, s: S[e.s.i] + 2 });
-  const n = (i - 9) / 10; chefe = { i, Q, g, ms, S, some, s: -CHEFE_VOLTA, v: Math.min(2.4, 1.4 + n * .15), espera: 0, mostra: 0, eu: 0, susto: 0 }; $('vilao').hidden = false; $('vilao').dataset.q = CHEFES.indexOf(Q);
+  const n = (i - 9) / 10; chefe = { i, Q, g, ms, S, some, s: -CHEFE_VOLTA, v: Math.min(3.8, 2.1 + n * .3), longe: Math.max(22, CHEFE_LONGE - n * 3), espera: 0, mostra: 0, eu: 0, susto: 0 }; $('vilao').hidden = false; $('vilao').dataset.q = CHEFES.indexOf(Q);
 }
 function euNoCaminho() { // quantos metros do caminho o boneco já andou
   const C = chefe, c = P.chao?.i ?? longeI; let melhor = 1e9, r = C.eu; for (let k = Math.max(0, c - 2); k < Math.min(trilha.length - 1, c + 3); k++) { const a = trilha[k], b = trilha[k + 1], x = b.bx - a.bx, y = b.by - a.by, z = b.bz - a.bz, L = x * x + y * y + z * z || 1, u = limita(((P.x - a.bx) * x + (P.y - a.by) * y + (P.z - a.bz) * z) / L, 0, 1), d = Math.hypot(P.x - a.bx - x * u, P.y - a.by - y * u, P.z - a.bz - z * u); if (d < melhor - .01) { melhor = d; r = C.S[k] + (C.S[k + 1] - C.S[k]) * u; } } return r;
@@ -8589,7 +8593,7 @@ function poeChefeEm(dt, ja) {
 }
 function passoChefe(dt) { // true = alcançou o boneco
   const C = chefe; C.eu = euNoCaminho(); const d = C.eu - C.s; if (C.mostra > 0) return false; if (C.espera > 0) { C.espera -= dt; return false; }
-  C.s = Math.max(C.eu - CHEFE_LONGE, C.s + C.v * (d < 9 ? .8 : d > 24 ? 1.5 : 1) * dt);
+  C.s = Math.max(C.eu - C.longe, C.s + C.v * (d < 9 ? .8 : d > 24 ? 1.5 : 1) * dt);
   for (const q of C.some) if (!q.fora && q.s < C.s) { q.fora = true; mostraPeca(q, false); }
   if ((C.susto -= dt) < 0 && d < 15) { C.susto = d < 8 ? .45 : .9; nota(74, .22, 'sine', .5, 0, 46); }
   return !P.voo && !P.queda && !P.tiro && d < 1.5;
@@ -8707,7 +8711,7 @@ function hud() { if (mini) hudMini(); else $('nEstrelas').textContent = segredo 
 function aviso(t, ms = 1700) { $('aviso').textContent = t; $('aviso').classList.add('on'); clearTimeout(avisoT); avisoT = setTimeout(() => $('aviso').classList.remove('on'), ms); }
 function mostra() { const j = estado === 'jogo'; if (!j && estado !== 'fim') calaIngles(); if (estado !== 'inicio') { $('gira').hidden = true; ondeG = ''; } $('inicio').hidden = estado !== 'inicio'; $('hud').hidden = !j; if (!j || !chefe) $('perigo').style.opacity = 0; $('vilao').hidden = !chefe; $('tarefa').hidden = !j || !mini; $('robo').hidden = !j || !mini?.painel; document.body.dataset.robo = j && mini?.painel ? 1 : ''; $('nTempo').hidden = !!mini; $('pular').hidden = !j || !!(mini && !mini.botao); bp.textContent = mini?.botao || 'PULAR'; document.body.dataset.mini = mini ? 1 : ''; $('btRecomecar').hidden = false; $('btRecomecar').textContent = segredo ? 'Voltar para a fase' : mini ? 'Recomeçar o jogo' : 'Recomeçar a fase'; $('btSair').textContent = mini ? 'Escolher outra matéria' : 'Escolher outra fase'; $('pausa').hidden = estado !== 'pausa'; $('fim').hidden = $('pergunta').hidden = $('recup').hidden = true; if (!jogandoSala()) $('ranking').hidden = true; else pintaRanking(); parouAula?.(); if (!j) solta_(); }
 function comeca(i) { ligaSom(); if (i !== atual || estado !== 'inicio' || cenaAba !== 'fase') { carrega(i); cenaAba = 'fase'; } else { relogio = tempo = 0; volta(); hud(); } guarda.poe('fase', i); estado = 'jogo'; if (chefe) { chefe.mostra = 2.6; chefeVolta(); } mostra(); if (guarda.le('deve', 0) && !jogandoSala()) return ofereceRecup('vidas'); // fechou o jogo sem fazer a lição: ela continua esperando
-  if (chefe) aviso(`Fase ${i + 1}, chefão: ${chefe.Q.foge}`, 2600); else if (i || guarda.le('rec5', {})[0] || guarda.le('rec', {})[0]) aviso(`Fase ${i + 1}: ${fase(i).nome}` + (i > 2 ? ` · dificuldade ${Math.round(dificil(i) * 10)}` : ''), 2200); else aviso(matchMedia('(pointer: coarse)').matches ? 'Arraste o dedo na esquerda para correr e toque em PULAR' : 'Setas para correr e fazer as curvas, espaço para pular', 3200); }
+  if (chefe) aviso(`Fase ${i + 1}, chefão: ${chefe.Q.foge}`, 2600); else if (i || guarda.le('rec6', {})[0] || guarda.le('rec', {})[0]) aviso(`Fase ${i + 1}: ${fase(i).nome}` + (i > 2 ? ` · dificuldade ${i + 1}` : ''), 2200); else aviso(matchMedia('(pointer: coarse)').matches ? 'Arraste o dedo na esquerda para correr e toque em PULAR' : 'Setas para correr e fazer as curvas, espaço para pular', 3200); }
 function inicio() { const eraMini = !!mini; estado = 'inicio'; mini = null; mostra(); $('aviso').classList.remove('on'); pintaFases(); if (eraMini) nivelEsc = maxM(); cenaAba = ''; abre(eraMini ? 'materias' : 'fases'); }
 
 /* ===== CONTROLES ===== */
@@ -8749,7 +8753,7 @@ $('btJogar').onclick = () => { if (!pedeJogo({ j: '', n: atual })) comeca(atual)
 const ico = () => $('btSom').innerHTML = `<svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path d="${mudo ? 'M16 9l6 6m0-6l-6 6' : 'M16.500 8.500a5 5 0 010 7M19 6a8.500 8.500 0 010 12'}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
 $('btSom').onclick = () => { mudo = !mudo; calaIngles(); guarda.poe('mudo', mudo); ligaSom(); if (saida) saida.gain.value = mudo ? 0 : .5; ico(); };
 function pintaFases() {
-  const rec = guarda.le('rec5', {}), inf = atual > 2, r = i => rec[i] ? 'Recorde ' + relogioTxt(+rec[i].t || 0) : '';
+  const rec = guarda.le('rec6', {}), inf = atual > 2, r = i => rec[i] ? 'Recorde ' + relogioTxt(+rec[i].t || 0) : '';
   $('pFases').innerHTML = FASES.map((f, i) => `<button data-i="${i}" aria-pressed="${i === atual}">${f.nome}<span>${r(i) || f.nivel}</span></button>`).join('') + `<button data-i="${inf ? atual : maxF}" aria-pressed="${inf}">Infinito<span>Fase ${(inf ? atual : maxF) + 1}</span></button>`;
   $('pInf').hidden = !inf; if (inf) { $('infNome').textContent = `Fase ${atual + 1}: ${fase(atual).nome}`; $('infChefe').hidden = !temChefe(atual); $('infChefe').textContent = temChefe(atual) ? 'Chefão: ' + qualChefe(atual).nome : ''; $('infRec').textContent = `Dificuldade ${Math.round(dificil(atual) * 10)} de 10` + (r(atual) ? ' · ' + r(atual) : ''); $('infMenos').disabled = atual <= 3; $('infMais').disabled = atual >= maxF; }
 }
