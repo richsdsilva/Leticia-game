@@ -4679,7 +4679,8 @@ const VEZ = ['cubos', 'amarelinha', 'escada', 'tunel', 'piano', 'tirolesa', 'arq
   'mola', 'xadrez', 'corda', 'zigue', 'roda', 'labirinto', 'chuva', 'vento', 'balanca', 'prensa', 'turbo', 'lapisPe', 'avioes', 'skates', 'cola',
   'somem', 'piao', 'giram', 'bandejas', 'pendulo', 'carrossel', 'sabao', 'pontas', 'elevador', 'luvas', 'reguas', 'gude', 'pistoes', 'ponteiro', 'varre', 'tesoura', 'catavento'], POR_FASE = 15;
 let soUm = null; // usado nos testes: uma fase inteira só com um desafio
-const desafios = i => soUm ? Array(40).fill(soUm.n) : VEZ.map((_, q) => VEZ[(i * POR_FASE + q) % VEZ.length]);
+let noNivel = 0; // nível que está sendo montado, para acelerar os desafios
+const desafios = i => { noNivel = i; return soUm ? Array(40).fill(soUm.n) : VEZ.map((_, q) => VEZ[(i * POR_FASE + q) % VEZ.length]); };
 function inventa(a, i) {
   const s = sorte() < .5 ? -1 : 1; trajeto(a, soUm?.d ?? dificil(i), s, desafios(i));
 }
@@ -5187,7 +5188,7 @@ function partesNovas(a, { ate, gap, vel, alto, sobe, d }) {
     catavento() { pista('catavento', 2, 15, 4.8, { cor: '#2f86e0', cor2: '#cfe9ff', vel: ate(.8, 1.3) }); },
     gude() { pista('gude', d > .5 ? 6 : 4, 18, 5, { cor: '#e8413f', cor2: '#ffe0dc', vel: ate(.85, 1.3) }); },
     avioes() { pista('avioes', 4, 17, 4.4, { cor: '#5b6480', cor2: '#bfe0f5', vel: ate(.8, 1.35) }); },
-    luvas() { pista('luvas', d > .4 ? 5 : 4, d > .4 ? 19 : 15, 4.6, { cor: '#23253f', cor2: '#ffd76a', vel: ate(.8, 1.25) }); },
+    luvas() { pista('luvas', d > .4 ? 5 : 4, d > .4 ? 19 : 15, 4.6, { cor: '#23253f', cor2: '#ffd76a', vel: Math.min(2, .9 + noNivel * .03) }); },
     chuva() { pista('chuva', d > .5 ? 6 : 4, 17, 4.8, { cor: '#8a5230', cor2: '#fff3d0', vel: ate(.8, 1.25) }); },
     piao() { pista('piao', 3, 16, 5.2, { cor: '#ec4d9b', cor2: '#ffe0f0', vel: ate(.8, 1.3) }); },
     cones() { pista('cones', d > .5 ? 5 : 4, 18, 6, { cor: '#3b4260', cor2: '#8a94ac' }); },
