@@ -5051,6 +5051,19 @@ const cilG = (r, h, n = 14, r2 = r) => geo(`k${r},${h},${n},${r2}`, () => new T.
 const letraT = (k, cor, fundo, t, px = 84) => texMatSe('lt' + k, () => texMat(128, 128, (c, w, h) => { c.fillStyle = fundo; c.fillRect(0, 0, w, h); c.strokeStyle = cor; c.lineWidth = 9; c.strokeRect(5, 5, w - 10, h - 10); c.fillStyle = cor; fonte(c, px); c.fillText(t, w / 2, h / 2 + 5); }));
 const tampa = (g, w, l, m, y = .012) => { const f = poe(g, new T.PlaneGeometry(w, l), m, 0, y, 0, false); f.rotation.x = -PI / 2; return f; };
 
+/* Mão que segura um lápis (par) ou uma caneta (ímpar). A ponta fica para +x. */
+function maoQueEscreve(i) {
+  const g = new T.Group(), pele = mat(['#f2c39a', '#8a5230', '#d99a6c', '#5f3a24', '#ffd9b8'][i % 5]), cor = ['#ffc928', '#2f6bff', '#35c26b', '#e8413f'][i % 4], lap = B2(g), dedo = (x0, y0, z0, x1, y1, z1, r) => { const v = new T.Vector3(x1 - x0, y1 - y0, z1 - z0), L = v.length(), c = poe(g, cilG(r, 1, 12), pele, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); c.scale.y = L; c.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize()); for (const [x, y, z] of [[x0, y0, z0], [x1, y1, z1]]) poe(g, bolaG(r * 1.02, 12), pele, x, y, z); };
+  const pa = poe(g, bolaG(.5, 18), pele, -.42, 0, 0); pa.scale.set(1.05, .74, .92); const pu = poe(g, cilG(.37, .26, 16), mat('#ffffff'), -.98, 0, 0); pu.rotation.z = PI / 2;
+  for (let k = 0; k < 3; k++) { const z = -.02 - k * .2, r = .125 - k * .008; dedo(-.2, .2 - k * .06, z, .3 - k * .1, .06 - k * .07, z, r); dedo(.3 - k * .1, .06 - k * .07, z, .1 - k * .08, -.24, z, r); } // três dedos dobrados
+  dedo(-.15, .26, .2, .28, .3, .2, .135); dedo(.28, .3, .2, .5, -.02, .17, .12); dedo(-.35, .02, .42, .1, .0, .48, .14); dedo(.1, 0, .48, .42, -.06, .3, .125); // indicador e polegar
+  lap.position.set(.42, .04, .2); lap.rotation.z = -PI / 2 - .55; // y para cima = para a ponta
+  const P_ = (r, h, y, c, r2 = r, n = 12) => poe(lap, cilG(r, h, n, r2), mat(c), 0, y);
+  if (i % 2) { P_(.1, 1.45, -.5, cor); P_(.105, .5, -1, '#1b2559'); caixa(lap, .05, .5, .07, mat('#dfe5f0'), 0, -.95, .13, .02); P_(.1, .22, .33, '#dfe5f0', .05); P_(.04, .1, .48, '#1b2559', .015); } // caneta
+  else { P_(.11, 1.5, -.5, cor, .11, 6); P_(.11, .26, .38, '#f3d9ae', .045, 6); P_(.045, .1, .55, '#2b2b3a', .008, 6); P_(.115, .12, -1.3, '#dfe5f0'); P_(.11, .16, -1.43, '#ff8fa3'); } // lápis
+  return g;
+}
+
 /* --- Descansos: cada um parece uma coisa diferente --- */
 const DESCANSOS = [
   ['#33364a', (c, w) => { c.fillStyle = '#b9e6c8'; c.fillRect(26, 24, w - 52, 50); c.fillStyle = '#1b2559'; fonte(c, 42); c.fillText('2+2=4', w / 2, 51); ['7', '8', '9', '4', '5', '6', '1', '2', '3'].forEach((t, i) => { const x = 30 + i % 3 * 68, y = 92 + (i / 3 | 0) * 50; c.fillStyle = ['#ff8a2a', '#e6eefb', '#ffc928'][i % 3]; c.fillRect(x, y, 58, 40); c.fillStyle = '#1b2559'; fonte(c, 30); c.fillText(t, x + 29, y + 22); }); }, 'calculadora'],
@@ -5141,9 +5154,11 @@ function armadilhas(g, o) {
   if (A === 'avioes') for (let i = 0; i < n; i++) { // aviõezinhos de papel cruzando
     const q = linha(n, i, 3.7), s = i % 2 ? 1 : -1, m = fazAviao(); cena.add(m); m.scale.setScalar(.95); m.rotation.y = yaw + (s > 0 ? -PI / 2 : PI / 2); perigos.push({ m, r: .5, mexe(t) { const u = meioQ(t, .24 * V, i * .29), l = s * (u - .5) * 16; [this.x, this.z] = naBeira(o, q, l); this.y = o.y + .85 + Math.sin(u * 20) * .12; this.kx = dx * s * .6 - fx * .7; this.kz = dz * s * .6 - fz * .7; const k = limita(Math.min(u, 1 - u) * 12, .01, 1); m.scale.setScalar(k); m.position.set(this.x, this.y, this.z); } });
   }
-  if (A === 'luvas') for (let i = 0; i < n; i++) { // luvas de boxe em molas
-    const q = linha(n, i, 4.4), s = i % 2 ? 1 : -1, m = poe(cena, bolaG(.72, 18), mat('#e8413f')), b = enfeite(o), W = o.w / 2; o.pontos.push([-s * (W - .5), 1 - q], [-s * (W - .5), -1 - q]); caixa(g, 1.2, 1.7, 1.4, mat('#4a6fa8'), s * (W + 1.3), .7, -q, .12); const mo = poe(b, cilG(.2, 1, 10), mat('#8a94ac'), 0, .85, -q); mo.rotation.z = PI / 2;
-    perigos.push({ m, r: .66, kx: -s * dx * .45 - fx * .7, kz: -s * dz * .45 - fz * .7, mexe(t) { const u = meioQ(t, V / 2.3, i * .43), a = u < .55 ? (u > .42 ? Math.sin(u * 190) * .03 : 0) : u < .62 ? (u - .55) / .07 : u < .76 ? 1 : 1 - (u - .76) / .24, l = s * (W + .75 - a * (W + .55)); [this.x, this.z] = naBeira(o, q, l); this.y = o.y + .85; this.ativo = a > .15; m.position.set(this.x, this.y, this.z); const k = Math.abs(W + 1 - Math.abs(l) * (Math.sign(l) === s ? 1 : -1)); mo.scale.y = Math.max(.1, k); mo.position.x = (l + s * (W + 1)) / 2; } });
+  if (A === 'luvas') for (let i = 0; i < n; i++) { // mãos segurando lápis ou caneta, saindo de estojos
+    const q = linha(n, i, 2.9), s = i % 2 ? 1 : -1, m = maoQueEscreve(i), b = enfeite(o), W = o.w / 2, cor = LAPIS[(i * 2 + 3) % 6]; cena.add(m); m.rotation.y = yaw + (s > 0 ? PI : 0); o.pontos.push([-s * (W - .5), .8 - q], [-s * (W - .5), -.8 - q]);
+    const X = s * (W + 1.75); caixa(g, 1.7, 2.1, 1.7, mat(cor), X, .9, -q, .2); caixa(g, 1.76, .12, 1.76, mat('#ffffff'), X, 1.5, -q, .05); const fu = poe(g, cilG(.62, .06, 22), mat('#1b2559'), s * (W + .9), .85, -q); fu.rotation.z = PI / 2;
+    const br = poe(b, cilG(.34, 1, 16, .3), mat(['#2f9bff', '#ff8a2a', '#35c26b', '#9a6bff'][i % 4]), 0, .85, -q); br.rotation.z = s * PI / 2;
+    perigos.push({ m, hx: .85, hy: .45, hz: .4, yaw, kx: -s * dx * .45 - fx * .7, kz: -s * dz * .45 - fz * .7, mexe(t) { const u = meioQ(t, V / 2.3, i * .43), a = u < .55 ? (u > .42 ? .1 + Math.sin(u * 190) * .03 : 0) : u < .62 ? .1 + .9 * (u - .55) / .07 : u < .76 ? 1 : 1 - (u - .76) / .24, l = s * (W + 1.3 - a * (W + .9)); [this.x, this.z] = naBeira(o, q, l); this.y = o.y + .85; this.ativo = a > .15; m.position.set(this.x, this.y, this.z); m.rotation.z = a === 1 ? Math.sin(t * 22) * .07 : 0; const k = Math.max(.1, W + 1.3 - s * l); br.scale.y = k; br.position.x = l + s * (k / 2 + .45); } });
   }
   if (A === 'chuva') for (let i = 0; i < n; i++) { // bolas de papel caindo, com a sombra avisando
     const q = linha(n, i, (o.len - 4) / (n - 1)), l = [-.6, .5, 0, .7, -.3, .2][i % 6] * (o.w / 2), m = poe(cena, geo('papel', () => new T.DodecahedronGeometry(.6, 0)), mat('#ffffff', { flatShading: true })), sm = poe(cena, new T.CircleGeometry(.8, 20), mat('#ff5d73', { transparent: true, opacity: .55, depthWrite: false }), 0, 0, 0, false), [x, z] = naBeira(o, q, l); sm.rotation.x = -PI / 2; sm.position.set(x, o.y + .04, z); perigos.push({ m, r: .55, x, z, ...tras, mexe(t) { const u = meioQ(t, V / 2.6, i * .39), h = u < .45 ? 11 : u < .72 ? 11 * (1 - ((u - .45) / .27) ** 2) : 0; this.y = o.y + .5 + h; this.ativo = u > .5 && u < .86; m.visible = u > .45 && u < .9; m.position.set(x, this.y, z); m.rotation.set(t * 3, t * 2, 0); sm.scale.setScalar(Math.max(.05, u < .15 ? 0 : Math.min(1, (u - .15) / .55) * (u > .86 ? 0 : 1))); } });
@@ -5172,7 +5187,7 @@ function partesNovas(a, { ate, gap, vel, alto, sobe, d }) {
     catavento() { pista('catavento', 2, 15, 4.8, { cor: '#2f86e0', cor2: '#cfe9ff', vel: ate(.8, 1.3) }); },
     gude() { pista('gude', d > .5 ? 6 : 4, 18, 5, { cor: '#e8413f', cor2: '#ffe0dc', vel: ate(.85, 1.3) }); },
     avioes() { pista('avioes', 4, 17, 4.4, { cor: '#5b6480', cor2: '#bfe0f5', vel: ate(.8, 1.35) }); },
-    luvas() { pista('luvas', d > .4 ? 4 : 3, d > .4 ? 19 : 15, 4.6, { cor: '#23253f', cor2: '#ffd76a', vel: ate(.8, 1.25) }); },
+    luvas() { pista('luvas', d > .4 ? 5 : 4, d > .4 ? 19 : 15, 4.6, { cor: '#23253f', cor2: '#ffd76a', vel: ate(.8, 1.25) }); },
     chuva() { pista('chuva', d > .5 ? 6 : 4, 17, 4.8, { cor: '#8a5230', cor2: '#fff3d0', vel: ate(.8, 1.25) }); },
     piao() { pista('piao', 3, 16, 5.2, { cor: '#ec4d9b', cor2: '#ffe0f0', vel: ate(.8, 1.3) }); },
     cones() { pista('cones', d > .5 ? 5 : 4, 18, 6, { cor: '#3b4260', cor2: '#8a94ac' }); },
