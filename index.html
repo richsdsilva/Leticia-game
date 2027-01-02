@@ -8579,27 +8579,34 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) try {
 /* RECUPERAÇÃO: uma pergunta de cada matéria. caso 'vidas' = acabaram as vidas, caso 'nota' = nota baixa no boletim */
 function telaRecup(titulo, texto, lista, bt, faz) {
   $('pergunta').hidden = $('fim').hidden = true; $('rTitulo').textContent = titulo; $('rTexto').textContent = texto; $('rLista').hidden = !lista; $('rLista').innerHTML = '';
-  for (const [m, r, ok] of lista || []) { const d = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = m; b.textContent = ok ? 'Acertou' : r; b.className = ok ? 'sim' : 'nao'; d.append(a, b); $('rLista').append(d); }
+  for (const [m, { 1: r }, ok] of lista || []) { const d = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = m; b.textContent = ok ? 'Acertou' : r; b.className = ok ? 'sim' : 'nao'; d.append(a, b); $('rLista').append(d); }
   $('btRecup').textContent = bt; $('btRecup').onclick = faz; $('recup').hidden = false; $('recup').firstElementChild.scrollTop = 0;
 }
+// A prova fica guardada: os acertos valem e, na nova tentativa, só voltam as perguntas erradas (as mesmas). Nas vidas, ela continua até se fechar o jogo.
+let prova_ = null;
+const provaGuardada = () => { const g = guarda.le('prova', null); return g && g.s === serieAtual() && Array.isArray(g.L) && g.L.length === RECUP_MATERIAS.length && g.L.every(x => Array.isArray(x) && Array.isArray(x[1]) && x[1].length >= 6) ? g.L : null; };
 function ofereceRecup(caso) {
-  if (caso === 'vidas') { guarda.poe('deve', 1); estado = 'recup'; mostra(); $('aviso').classList.remove('on'); }
-  telaRecup(caso === 'vidas' ? 'Acabaram as vidas!' : 'Recuperação', `Veja o vídeo de 40 segundos e responda uma pergunta de cada matéria. Acerte ${RECUP_ACERTOS} de ${RECUP_MATERIAS.length} para ${caso === 'vidas' ? `voltar ao último ponto salvo com ${VIDAS} vidas` : `ficar com nota ${NOTA_MINIMA} e passar de fase`}.`, null, 'Começar', () => comAula(caso));
+  if (caso === 'vidas') { const ja = guarda.le('deve', 0) ? provaGuardada() : null; guarda.poe('deve', 1); estado = 'recup'; mostra(); $('aviso').classList.remove('on'); prova_ = ja; } else prova_ = null;
+  const volta_ = caso === 'vidas' ? `voltar ao último ponto salvo com ${VIDAS} vidas` : `ficar com nota ${NOTA_MINIMA} e passar de fase`;
+  if (prova_) { const c = prova_.filter(x => x[2]).length; return telaRecup('Continue a recuperação', `Seus acertos estão guardados: ${c} de ${prova_.length}. Responda só as perguntas que faltam. Precisa de ${RECUP_ACERTOS} para ${volta_}.`, null, 'Continuar', () => fazRecup(caso)); }
+  telaRecup(caso === 'vidas' ? 'Acabaram as vidas!' : 'Recuperação', `Veja o vídeo de 40 segundos e responda uma pergunta de cada matéria. Acerte ${RECUP_ACERTOS} de ${RECUP_MATERIAS.length} para ${volta_}. Se errar, você refaz só as que errou.`, null, 'Começar', () => comAula(caso));
 }
-const comAula = caso => { $('recup').hidden = true; passaAula(() => fazRecup(caso)); }; // a aulinha vem sempre antes das perguntas
+const comAula = caso => { $('recup').hidden = true; passaAula(() => fazRecup(caso)); }; // a aulinha vem antes da primeira tentativa
 function fazRecup(caso) {
-  const N = RECUP_MATERIAS.length, feitas = []; let q = 0;
+  const nova = !prova_, L = prova_ ||= RECUP_MATERIAS.map(r => { const m = materiaRecup(r); return [m, perguntaDe(m), null]; }), N = L.length, faz = L.filter(x => !x[2]), F = faz.length, feitas = L; let q = 0;
+  const salva = () => { if (caso === 'vidas') guarda.poe('prova', { s: serieAtual(), L }); }; salva();
   const proxima = () => {
-    $('recup').hidden = true; const m = materiaRecup(RECUP_MATERIAS[q]), p = perguntaDe(m);
-    mostraPergunta(m, p, { conta: `Recuperação: ${q + 1} de ${N}`, segue: q + 1 < N ? 'Próxima pergunta' : 'Ver resultado', fim: ok => { feitas.push([m, p[1], ok]); if (++q < N) proxima(); else resultado(); } });
+    $('recup').hidden = true; const x = faz[q];
+    mostraPergunta(x[0], x[1], { conta: nova ? `Recuperação: ${q + 1} de ${N}` : `Só as que faltam: ${q + 1} de ${F}`, segue: q + 1 < F ? 'Próxima pergunta' : 'Ver resultado', fim: ok => { x[2] = !!ok; salva(); if (++q < F) proxima(); else resultado(); } });
   };
   const resultado = () => {
     const c = feitas.filter(f => f[2]).length, txt = `Você acertou ${c} de ${N}.`;
-    if (c < RECUP_ACERTOS) return telaRecup('Ainda não foi', `${txt} Precisa de ${RECUP_ACERTOS}. Veja as respostas certas e tente de novo com outras perguntas.`, feitas, 'Tentar de novo', () => comAula(caso));
+    if (c < RECUP_ACERTOS) return telaRecup('Ainda não foi', `${txt} Precisa de ${RECUP_ACERTOS}. Veja as respostas certas e ${c ? `responda de novo só as ${N - c} que errou. Os acertos ficam guardados` : 'responda de novo'}.`, feitas, 'Refazer as que errei', () => fazRecup(caso));
+    prova_ = null; if (caso === 'vidas') { guarda.poe('prova', null); guarda.poe('deve', 0); }
     som.fim(); if (caso === 'nota') { passou(); telaRecup('Passou na recuperação!', `${txt} Sua nota agora é ${NOTA_MINIMA}.`, feitas, 'Próxima fase', () => comeca(atual + 1)); pintaFases(); return; }
     telaRecup('Passou na recuperação!', `${txt} Você ganhou ${VIDAS} vidas novas.`, feitas, 'Voltar ao jogo', () => { guarda.poe('deve', 0); vidas = VIDAS; tombosPagos = tombos; fezRecup = true; volta(); hud(); segue(); aviso(`De volta com ${VIDAS} vidas!`); });
   };
-  proxima();
+  if (F) proxima(); else resultado();
 }
 const relogioTxt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 let tUlt = '';
